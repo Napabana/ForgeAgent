@@ -1,0 +1,612 @@
+{
+  "version": 1,
+  "source_index": "docs/design/source-index.md",
+  "knowledge_documents": [
+    "docs/design/agent-tools.md",
+    "docs/design/architecture.md",
+    "docs/design/configuration.md",
+    "docs/design/context.md",
+    "docs/design/durable-runtime.md",
+    "docs/design/evaluation.md",
+    "docs/design/execution.md",
+    "docs/design/extensions.md",
+    "docs/design/isolation-acceptance.md",
+    "docs/design/MAINTENANCE.md",
+    "docs/design/planning-recovery.md",
+    "docs/design/project-memory.md",
+    "docs/design/source-index.md",
+    "docs/design/workers.md",
+    "docs/design/worker-delegation-proposal.md",
+    "docs/design/feature-design-comparison.md",
+    "docs/PROJECT_STATE.md",
+    "docs/README.md",
+    "docs/reference.md",
+    "docs/source-navigation.md",
+    "src/agent/README.md",
+    "src/config/README.md",
+    "src/context/README.md",
+    "src/durable_runtime/README.md",
+    "src/entry/README.md",
+    "src/entry/ui/README.md",
+    "src/evals/README.md",
+    "src/experience/README.md",
+    "src/harness/README.md",
+    "src/ipc/README.md",
+    "src/llm/README.md",
+    "src/mcp_integration/README.md",
+    "src/project_memory/README.md",
+    "src/runtime/README.md",
+    "src/skills/README.md",
+    "src/task/README.md",
+    "src/tools/README.md",
+    "scripts/README.md",
+    "tests/README.md",
+    "examples/README.md",
+    "src/evals/coding_agent/README.md",
+    "src/evals/long_horizon/README.md",
+    "examples/harbor/README.md",
+    "docs/design/terminal-ui.md",
+    "docs/design/12-CLI-Terminal-UI-架构.md",
+    "docs/development/README.md",
+    "README.md",
+    "USAGE.md",
+    "CHANGELOG.md"
+  ],
+  "mermaid_documents": {
+    "docs/design/architecture.md": 1
+  },
+  "search_terms": [
+    "ExecutionRunner",
+    "ToolExecutor",
+    "RepoMap",
+    "TokenBudget",
+    "ContextArchive",
+    "Unknown Outcome",
+    "Prefix Cache Audit",
+    "Git worktree",
+    "MCP",
+    "Worker",
+    "EvaluationHarness",
+    "PromotionGate"
+  ],
+  "source_roots": [
+    "src",
+    "scripts",
+    "examples"
+  ],
+  "modules": [
+    {
+      "id": "task_execution",
+      "name": "Agent Execution",
+      "document": "docs/design/execution.md",
+      "source_patterns": [
+        "src/agent/runner.py",
+        "src/agent/orchestrate.py",
+        "src/agent/coordinator.py",
+        "src/agent/background_workers.py",
+        "src/agent/task.py",
+        "src/entry/*.py",
+        "src/ipc/*.py",
+        "src/task/*.py"
+      ],
+      "related_documents": [
+        "docs/design/architecture.md",
+        "docs/design/workers.md",
+        "docs/design/worker-delegation-proposal.md",
+        "docs/design/durable-runtime.md",
+        "docs/design/source-index.md",
+        "docs/README.md"
+      ],
+      "cross_impacts": [
+        "agent_tool_lifecycle",
+        "isolation_acceptance"
+      ],
+      "symbols": [
+        {
+          "path": "src/agent/runner.py",
+          "name": "ExecutionRunner"
+        },
+        {
+          "path": "src/agent/orchestrate.py",
+          "name": "orchestrate_run"
+        },
+        {
+          "path": "src/agent/coordinator.py",
+          "name": "AgentCoordinator"
+        },
+        {
+          "path": "src/task/engine.py",
+          "name": "TaskEngine"
+        }
+      ]
+    },
+    {
+      "id": "agent_tool_lifecycle",
+      "name": "Tool Lifecycle & Security",
+      "document": "docs/design/agent-tools.md",
+      "source_patterns": [
+        "src/agent/core.py",
+        "src/agent/event_log.py",
+        "src/agent/loop_detector.py",
+        "src/agent/prompt.py",
+        "src/agent/task.py",
+        "src/agent/trace_v2.py",
+        "src/config/schema.py",
+        "src/harness/__init__.py",
+        "src/harness/executor.py",
+        "src/harness/hooks.py",
+        "src/harness/permission.py",
+        "src/llm/base.py",
+        "src/llm/openai_compat.py",
+        "src/llm/openai_responses.py",
+        "src/llm/request_budget.py",
+        "src/llm/errors.py",
+        "src/llm/router.py",
+        "src/llm/tool_schema.py",
+        "src/llm/usage.py",
+        "src/tools/base.py",
+        "src/tools/file_tool.py",
+        "src/tools/git_tool.py",
+        "src/tools/search_tool.py",
+        "src/tools/shell_tool.py",
+        "src/tools/test_tool.py"
+      ],
+      "related_documents": [
+        "docs/design/architecture.md",
+        "docs/design/isolation-acceptance.md",
+        "docs/design/planning-recovery.md",
+        "docs/design/terminal-ui.md",
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "planning_recovery",
+        "context_engineering",
+        "isolation_acceptance"
+      ],
+      "symbols": [
+        {
+          "path": "src/agent/core.py",
+          "name": "Agent.run"
+        },
+        {
+          "path": "src/harness/executor.py",
+          "name": "ToolExecutor.execute"
+        },
+        {
+          "path": "src/harness/permission.py",
+          "name": "PermissionManager.check"
+        },
+        {
+          "path": "src/tools/base.py",
+          "name": "ToolRegistry"
+        }
+      ]
+    },
+    {
+      "id": "context_engineering",
+      "name": "Context Engineering",
+      "document": "docs/design/context.md",
+      "source_patterns": [
+        "src/agent/core.py",
+        "src/agent/session.py",
+        "src/agent/session_store.py",
+        "src/context/*.py",
+        "src/entry/chat.py",
+        "src/llm/capabilities.py"
+      ],
+      "related_documents": [
+        "docs/design/architecture.md",
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "agent_tool_lifecycle",
+        "planning_recovery"
+      ],
+      "symbols": [
+        {
+          "path": "src/context/history.py",
+          "name": "ConversationHistory"
+        },
+        {
+          "path": "src/context/token_budget.py",
+          "name": "TokenBudget"
+        },
+        {
+          "path": "src/context/repo_map.py",
+          "name": "RepoMap.build"
+        },
+        {
+          "path": "src/context/repo_index.py",
+          "name": "PersistentRepoIndex"
+        },
+        {
+          "path": "src/context/compaction.py",
+          "name": "TraceableCompaction"
+        }
+      ]
+    },
+    {
+      "id": "planning_recovery",
+      "name": "Planning & Recovery",
+      "document": "docs/design/planning-recovery.md",
+      "source_patterns": [
+        "src/agent/core.py",
+        "src/agent/planning.py",
+        "src/agent/recovery.py"
+      ],
+      "related_documents": [
+        "docs/design/agent-tools.md",
+        "docs/design/architecture.md",
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "agent_tool_lifecycle",
+        "context_engineering",
+        "skills_mcp"
+      ],
+      "symbols": [
+        {
+          "path": "src/agent/planning.py",
+          "name": "PlanningRuntime"
+        },
+        {
+          "path": "src/agent/recovery.py",
+          "name": "RecoveryPolicy"
+        },
+        {
+          "path": "src/agent/recovery.py",
+          "name": "RecoveryRuntime"
+        }
+      ]
+    },
+    {
+      "id": "skills_mcp",
+      "name": "Skills & MCP",
+      "document": "docs/design/extensions.md",
+      "source_patterns": [
+        "src/agent/core.py",
+        "src/mcp_integration/*.py",
+        "examples/github-readonly.yaml",
+        "src/config/schema.py",
+        "src/tools/base.py",
+        "src/entry/resource_commands.py",
+        "src/skills/*.py"
+      ],
+      "related_documents": [
+        "docs/design/agent-tools.md",
+        "docs/design/architecture.md",
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "agent_tool_lifecycle",
+        "planning_recovery"
+      ],
+      "symbols": [
+        {
+          "path": "src/skills/catalog.py",
+          "name": "SkillCatalog.discover"
+        },
+        {
+          "path": "src/skills/runtime.py",
+          "name": "SkillRuntime"
+        },
+        {
+          "path": "src/mcp_integration/manager.py",
+          "name": "MCPClientManager"
+        },
+        {
+          "path": "src/mcp_integration/adapter.py",
+          "name": "MCPToolAdapter"
+        }
+      ]
+    },
+    {
+      "id": "isolation_acceptance",
+      "name": "Isolation & Acceptance",
+      "document": "docs/design/isolation-acceptance.md",
+      "source_patterns": [
+        "src/agent/completion.py",
+        "src/agent/orchestrate.py",
+        "src/agent/runner.py",
+        "examples/harbor/verifier_provenance.py",
+        "src/entry/github_issue.py",
+        "src/harness/permission.py",
+        "src/ipc/*.py",
+        "src/runtime/*.py",
+        "src/task/*.py",
+        "src/tools/runtime.py",
+        "src/tools/sandbox.Dockerfile"
+      ],
+      "related_documents": [
+        "docs/design/execution.md",
+        "docs/design/agent-tools.md",
+        "docs/design/architecture.md",
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "task_execution",
+        "agent_tool_lifecycle"
+      ],
+      "symbols": [
+        {
+          "path": "src/runtime/worktree.py",
+          "name": "WorktreeSession"
+        },
+        {
+          "path": "src/tools/runtime.py",
+          "name": "LocalRuntime"
+        },
+        {
+          "path": "src/tools/runtime.py",
+          "name": "DockerRuntime"
+        },
+        {
+          "path": "src/agent/runner.py",
+          "name": "AcceptanceContract"
+        },
+        {
+          "path": "examples/harbor/verifier_provenance.py",
+          "name": "provenance_matches"
+        },
+        {
+          "path": "src/agent/runner.py",
+          "name": "_apply_independent_acceptance"
+        }
+      ]
+    },
+    {
+      "id": "project_memory",
+      "name": "Project Memory",
+      "document": "docs/design/project-memory.md",
+      "source_patterns": [
+        "src/project_memory/*.py",
+        "src/agent/core.py",
+        "src/agent/runner.py",
+        "src/agent/orchestrate.py",
+        "src/agent/coordinator.py",
+        "src/entry/context_common.py",
+        "src/entry/cli.py",
+        "src/config/schema.py"
+      ],
+      "related_documents": [
+        "docs/design/context.md",
+        "docs/design/workers.md",
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "task_execution",
+        "context_engineering"
+      ],
+      "symbols": [
+        {
+          "path": "src/project_memory/identity.py",
+          "name": "ProjectIdentityResolver"
+        },
+        {
+          "path": "src/project_memory/store.py",
+          "name": "MemoryStore"
+        },
+        {
+          "path": "src/project_memory/writer.py",
+          "name": "MemoryWriter"
+        },
+        {
+          "path": "src/project_memory/retrieval.py",
+          "name": "MemoryRetrieval"
+        },
+        {
+          "path": "src/project_memory/runtime.py",
+          "name": "MemoryRuntime"
+        }
+      ]
+    },
+    {
+      "id": "durable_runtime",
+      "name": "Long-horizon Runtime",
+      "document": "docs/design/durable-runtime.md",
+      "source_patterns": [
+        "src/durable_runtime/*.py",
+        "src/context/archive.py",
+        "src/context/compaction.py",
+        "src/tools/archive_read.py",
+        "src/llm/cache_audit.py",
+        "src/llm/anthropic_backend.py",
+        "src/llm/openai_compat.py",
+        "src/llm/openai_responses.py",
+        "src/entry/onboarding.py",
+        "src/entry/chat_input.py",
+        "src/entry/resource_commands.py",
+        "src/evals/long_horizon/*.py",
+        "src/runtime/worktree.py",
+        "src/skills/catalog.py",
+        "src/agent/runner.py",
+        "src/agent/coordinator.py",
+        "src/agent/orchestrate.py",
+        "src/agent/core.py",
+        "src/agent/session.py",
+        "src/agent/session_store.py",
+        "src/harness/executor.py",
+        "src/tools/runtime.py",
+        "src/tools/shell_tool.py",
+        "src/entry/chat.py",
+        "src/entry/github_issue.py",
+        "src/entry/cli.py",
+        "src/config/schema.py",
+        "src/config/credentials.py"
+      ],
+      "related_documents": [
+        "docs/design/source-index.md"
+      ],
+      "cross_impacts": [
+        "task_execution",
+        "agent_tool_lifecycle",
+        "context_engineering"
+      ],
+      "symbols": [
+        {
+          "path": "src/durable_runtime/store.py",
+          "name": "DurableRuntimeStore"
+        },
+        {
+          "path": "src/durable_runtime/store.py",
+          "name": "OwnerReceipt"
+        },
+        {
+          "path": "src/durable_runtime/run_manager.py",
+          "name": "DurableRun"
+        },
+        {
+          "path": "src/durable_runtime/operation_journal.py",
+          "name": "ToolOperation"
+        },
+        {
+          "path": "src/durable_runtime/recovery.py",
+          "name": "resolve_operation"
+        },
+        {
+          "path": "src/durable_runtime/recovery.py",
+          "name": "reconcile_delivery"
+        },
+        {
+          "path": "src/durable_runtime/windows.py",
+          "name": "restrict_access"
+        },
+        {
+          "path": "src/durable_runtime/reconcilers.py",
+          "name": "inspect_file_operation"
+        },
+        {
+          "path": "src/context/archive.py",
+          "name": "ContextArchive"
+        },
+        {
+          "path": "src/context/archive.py",
+          "name": "ArchiveRewrite"
+        },
+        {
+          "path": "src/context/archive.py",
+          "name": "ContextArchive.import_bundle"
+        },
+        {
+          "path": "src/config/credentials.py",
+          "name": "keyring_credential"
+        },
+        {
+          "path": "src/tools/archive_read.py",
+          "name": "ArchiveReadTool"
+        },
+        {
+          "path": "src/evals/long_horizon/pytest_plugin.py",
+          "name": "collect_store"
+        }
+      ]
+    },
+    {
+      "id": "evaluation_evolution",
+      "name": "Evaluation & Evolution",
+      "document": "docs/design/evaluation.md",
+      "source_patterns": [
+        "src/evals/*.py",
+        "src/evals/coding_agent/*.py",
+        "src/evals/long_horizon/*.py",
+        "src/experience/*.py",
+        "scripts/report_coding_agent_benchmark_v1.py",
+        "scripts/run_real_skill_evolution_eval.py",
+        "scripts/run_skill_evolution.py",
+        "scripts/*.py"
+      ],
+      "related_documents": [
+        "docs/design/architecture.md",
+        "docs/design/source-index.md",
+        "docs/reference.md"
+      ],
+      "cross_impacts": [
+        "task_execution",
+        "skills_mcp"
+      ],
+      "symbols": [
+        {
+          "path": "src/evals/coding_agent/runner.py",
+          "name": "EvaluationHarness"
+        },
+        {
+          "path": "src/experience/promotion.py",
+          "name": "PromotionGate"
+        },
+        {
+          "path": "src/experience/promotion.py",
+          "name": "PromotionManager"
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "name": "Documentation",
+      "document": "docs/design/MAINTENANCE.md",
+      "source_patterns": [
+        "scripts/check_docs.py"
+      ],
+      "related_documents": [
+        "docs/README.md"
+      ],
+      "symbols": [
+        {
+          "path": "scripts/check_docs.py",
+          "name": "validate_all"
+        }
+      ]
+    },
+    {
+      "id": "integration_examples",
+      "name": "Integration Examples",
+      "document": "docs/design/evaluation.md",
+      "source_patterns": [
+        "examples/harbor/*.py"
+      ],
+      "related_documents": [
+        "examples/harbor/README.md"
+      ]
+    },
+    {
+      "id": "terminal_ui",
+      "name": "CLI Terminal UI",
+      "document": "docs/design/terminal-ui.md",
+      "source_patterns": [
+        "src/entry/ui/*.py",
+        "src/entry/event_renderer.py",
+        "src/entry/cli.py",
+        "src/entry/chat*.py",
+        "src/entry/github_issue.py",
+        "src/config/schema.py"
+      ],
+      "related_documents": [
+        "src/entry/README.md",
+        "docs/design/execution.md",
+        "docs/design/configuration.md",
+        "docs/design/source-index.md",
+        "docs/README.md"
+      ],
+      "cross_impacts": [
+        "task_execution"
+      ],
+      "symbols": [
+        {
+          "path": "src/entry/ui/terminal.py",
+          "name": "TerminalUI"
+        },
+        {
+          "path": "src/entry/chat.py",
+          "name": "ChatSession.set_approval_mode"
+        },
+        {
+          "path": "src/entry/ui/presenter.py",
+          "name": "present"
+        },
+        {
+          "path": "src/config/schema.py",
+          "name": "UIConfig"
+        }
+      ]
+    }
+  ]
+}

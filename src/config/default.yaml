@@ -1,0 +1,36 @@
+llm:
+  provider: anthropic
+  model: claude-sonnet-4-5
+  api_key: ${ANTHROPIC_API_KEY}
+  max_output_tokens: 8192
+  strict_tool_schema: auto
+agent:
+  max_steps: 40
+  planning_mode: 'off'
+  recovery_mode: 'off'
+  recovery_max_attempts: 4
+  skills_enabled: false
+  skills_global_dir: ~/.forge-agent/skills
+  skills_max_loaded: 3
+  skills_max_chars: 12000
+  skills_reference_max_chars: 8000
+  context_budget_cap: 131072
+  context_safety_margin_tokens: 8192
+  log_dir: ~/.forge-agent/logs
+mcp:
+  enabled: false
+  servers: []
+tools:
+  shell:
+    timeout: 30
+    max_output_tokens: 10000
+  file:
+    max_view_lines: 100
+context:
+  repo_map_mode: incremental
+  repo_map_budget: 12000
+  compaction_mode: traceable
+  compaction_threshold: 0.7
+  compaction_target_ratio: 0.5
+  compaction_keep_recent_tokens: 8000
+  history_window: 20
