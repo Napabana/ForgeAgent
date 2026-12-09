@@ -823,6 +823,31 @@ def config_models(ctx: click.Context) -> None:
         click.echo("No named models configured. Add entries under models: in config.yaml.")
 
 
+@cli.command("sessions")
+@click.option("--repo", type=click.Path(path_type=Path), help="Filter by repository")
+@click.option("--resume", metavar="SESSION_ID", help="Open the saved session in its original repository")
+@click.pass_context
+def sessions(ctx, repo, resume):
+    """Find saved chats across repositories."""
+    from agent.session import ChatSessionError
+    from agent.session_store import JsonChatSessionStore
+
+    store = JsonChatSessionStore(Path(_load_cli_config(ctx).agent.log_dir) / "chat")
+    try:
+        if resume:
+            state = store.load(resume)
+            checkout = str(repo or state.repo_path)
+            if not Path(checkout).is_dir():
+                raise click.ClickException(f"Saved checkout unavailable: {checkout}")
+            return ctx.invoke(chat, repo=checkout, resume_session=state.session_id)
+        click.echo("SESSION ID\tTITLE\tREPOSITORY\tLAST RUN (UTC)")
+        for _, session_id, title, checkout, last_run in store.directory(repo):
+            click.echo(f"{session_id}\t{' '.join(title.split())}\t{checkout}\t{last_run}")
+        click.echo("Resume: forgeAgent sessions --resume SESSION_ID")
+    except ChatSessionError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
 @cli.group("skill")
 def skill_commands() -> None:
     """Install or list Agent Skills."""
@@ -1525,6 +1550,8 @@ def chat(
                     session.print_stats()
                 elif cmd == "/session":
                     session.print_session_info()
+                elif cmd == "/sessions":
+                    ctx.invoke(sessions, repo=None, resume=None)
                 elif cmd == "/new":
                     new_id = session.start_new_session()
                     if new_id:
@@ -1631,6 +1658,7 @@ def chat(
                         "    /exit   — quit\n"
                         "    /stats  — show session statistics\n"
                         "    /session — show current session id and state path\n"
+                        "    /sessions — list chats across repositories\n"
                         "    /new    — start a new session\n"
                         "    /resume [SESSION_ID] — resume a compatible interrupted round or switch sessions\n"
                         "    /rewind ROUND — continue from a finished round in a new session\n"

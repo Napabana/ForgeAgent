@@ -165,6 +165,8 @@ class JsonChatSessionStore:
                     tmp_path.unlink()
 
     def load(self, session_id: str) -> ChatSessionState:
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", session_id):
+            raise ChatSessionNotFound("invalid session ID")
         matches = list(self.root.glob(f"*/{session_id}/state.json"))
         if not matches:
             raise ChatSessionNotFound(f"chat session not found: {session_id}")
@@ -173,6 +175,20 @@ class JsonChatSessionStore:
                 f"chat session id is ambiguous: {session_id}"
             )
         return self._load_path(matches[0])
+
+    def directory(self, repo: Path | None = None):
+        root = self.root
+        paths = ((root / repo_key_for_path(repo)).glob("*/state.json")
+                 if repo is not None else root.glob("*/*/state.json"))
+        rows = []
+        for path in paths:
+            state = self._load_path(path)
+            last_run = state.rounds[-1].started_at if state.rounds else ""
+            if state.pending_round:
+                last_run = state.pending_round.started_at
+            rows.append((last_run or state.created_at, state.session_id, state.title or "-",
+                         state.repo_path, last_run or "-"))
+        return sorted(rows, reverse=True)
 
     def latest_for_repo(self, repo_path: str | Path) -> ChatSessionState | None:
         repo_dir = self.root / repo_key_for_path(repo_path)

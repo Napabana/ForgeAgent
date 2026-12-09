@@ -1,5 +1,7 @@
 # Forge Agent
 
+跨项目找回对话用 `forgeAgent sessions`。从清单复制 ID，然后执行 `forgeAgent sessions --resume SESSION_ID`。
+
 Forge Agent 是用 Python 3.11+ 实现的命令行编码助手。Click 提供 Run 和 Chat 入口，Rich 显示工具进度，SQLite 保存可恢复的运行状态。当前仓库可从源码安装，模型服务和外部工具按需配置。
 
 ## 项目解决什么问题

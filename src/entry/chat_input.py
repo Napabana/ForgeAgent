@@ -30,6 +30,7 @@ COMMANDS = {
     "/exit": "Exit chat",
     "/stats": "Show session statistics",
     "/session": "Show session ID and storage",
+    "/sessions": "List saved chats across repositories",
     "/rewind": "Branch from a saved round",
     "/rename": "Rename this session",
     "/clear": "Clear the conversation",

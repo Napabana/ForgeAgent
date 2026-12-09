@@ -1,5 +1,7 @@
 # CLI 终端界面
 
+Chat 内用 `/sessions` 查看所有仓库的已保存会话。终端入口 `forgeAgent sessions --repo PATH` 可按项目筛选。列表按最近轮次的启动时间排序，未运行的会话显示 `-`。全局恢复命令按保存的仓库重新创建工具注册表。
+
 Run、隔离 Run、Chat 和 GitHub Issue 使用同一套终端组件。普通终端在当前滚动历史中留下任务信息、工具结果和回答。重定向、CI 和 `TERM=dumb` 使用纯文本。CLI 会在强制 Rich 的终端能力不足时向 stderr 说明降级原因。
 
 ## 显示与执行
