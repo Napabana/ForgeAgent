@@ -21,7 +21,10 @@ def pip_arguments(command):
 
 
 def bubblewrap():
-    return "/usr/bin/bwrap" if sys.platform == "linux" and os.access("/usr/bin/bwrap", os.X_OK) else None
+    path = Path(os.environ.get("FORGE_AGENT_BWRAP", "/usr/bin/bwrap"))
+    if sys.platform == "linux" and path.is_absolute() and path.is_file() and os.access(path, os.X_OK):
+        return str(path.resolve())
+    return None
 
 
 def workspace_command(binary, root, cwd, command, *, install=False):
@@ -29,6 +32,8 @@ def workspace_command(binary, root, cwd, command, *, install=False):
     cwd = Path(cwd or root)
     cwd = (root / cwd).resolve(strict=True)
     cwd.relative_to(root)
+    if Path(binary).resolve().is_relative_to(root):
+        raise ValueError("Bubblewrap must be installed outside the repository being edited")
     if root == Path(root.anchor):
         raise ValueError("A filesystem root cannot be a package workspace")
     cmd = [binary, "--unshare-all", "--share-net", "--die-with-parent", "--new-session",

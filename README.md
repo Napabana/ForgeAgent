@@ -67,7 +67,7 @@ forgeAgent chat --repo .
 | 查历史与项目记忆 | `/memory search QUERY`、`/memory log`、`/log list`。压缩视图经过前缀校验后复用；开启持久化归档时，Agent 可用 `history_search` 找回原文 ID，再用 `archive_read` 引用原始消息。 |
 | 续做中断任务 | `/recovery assess` 核查未决工具，`/resume` 续跑原 Run。写后摘要匹配可复用回执。Shell 结果不确定时，先确认旧进程已停止，再选择 `keep` 保留现场，让 Agent 核查并完成余下工作。 |
 
-普通模式的 Linux 本地 workspace Shell 需要 `/usr/bin/bwrap`。项目 pip 安装将源码只读挂载，依赖写入 `.forge-deps/site`。内置 `test` 优先运行 pytest；使用项目安装目录且未显式指定解释器时，它在同一隔离环境执行，可通过 `pip install pytest` 补齐测试依赖。Docker 模式使用自己的运行时。
+普通模式的 Linux 本地 workspace Shell 默认使用 `/usr/bin/bwrap`，也可在启动前用 `FORGE_AGENT_BWRAP` 指定受信任的绝对路径。该二进制必须位于被编辑的仓库之外。项目 pip 安装将源码只读挂载，依赖写入 `.forge-deps/site`。内置 `test` 优先运行 pytest；使用项目安装目录且未显式指定解释器时，它在同一隔离环境执行，可通过 `pip install pytest` 补齐测试依赖。Docker 模式使用自己的运行时。
 
 Worker 默认分配额度受当前有效窗口 20%、Worker 模型窗口及剩余共享余额限制。Lead 在委派说明中指定问题、起始文件、需要返回的证据和停止条件。
 

@@ -54,3 +54,14 @@ def test_workspace_script_follows_only_in_workspace_symlinks(tmp_path, monkeypat
     assert (repo / "local").is_file()
     assert not shell.execute({"cmd": "touch link/external"}).success
     assert not (tmp_path / "external").exists()
+
+
+def test_launcher_helper_cannot_be_supplied_by_target_repo(tmp_path, monkeypatch):
+    helper = tmp_path / "bwrap"
+    helper.write_text("fixture")
+    helper.chmod(0o700)
+    monkeypatch.setenv("FORGE_AGENT_BWRAP", str(helper))
+    if os.name == "posix":
+        assert workspace_install.bubblewrap() == str(helper)
+    with pytest.raises(ValueError, match="outside"):
+        workspace_install.workspace_command(str(helper), tmp_path, tmp_path, ["true"])
