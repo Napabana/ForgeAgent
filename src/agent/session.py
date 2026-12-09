@@ -94,6 +94,7 @@ class ChatSessionState:
     pending_round: PendingRoundState | None = None
     rounds: list[ChatRoundState] = field(default_factory=list)
     compaction_checkpoints: list[dict[str, Any]] = field(default_factory=list)
+    compaction_state: dict[str, Any] | None = None
     revision: int = 0
     forked_from_session_id: str | None = None
     forked_from_round: int | None = None

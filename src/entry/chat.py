@@ -568,7 +568,7 @@ class ChatSession:
         state = replace(
             source, session_id=uuid4().hex[:12], created_at=utc_now(), revision=0, history=history,
             forked_from_session_id=source.session_id, forked_from_round=round_number,
-            pending_round=None, rounds=rounds, round_count=round_number, compaction_checkpoints=[],
+            pending_round=None, rounds=rounds, round_count=round_number, compaction_checkpoints=[], compaction_state=None,
             total_steps=sum(item.steps for item in rounds), total_tokens=usage.total_tokens, usage=usage,
             repo_revision=_repository_revision(self.repo_path),
         )
@@ -671,7 +671,10 @@ class ChatSession:
                 )
             restore_lineage(previous_checkpoint_id)
 
-        if not state.pending_round and state.rounds and state.rounds[-1].run_id:
+        restore_view = getattr(self._prepare_next_turn, "restore", None)
+        if state.compaction_state and callable(restore_view):
+            restore_view(state.compaction_state, self._shared_history)
+        elif not state.pending_round and state.rounds and state.rounds[-1].run_id:
             self._restore_compacted_view(state.rounds[-1].run_id)
 
         pending = state.pending_round
@@ -751,6 +754,9 @@ class ChatSession:
         self._state.usage = self.usage.snapshot()
         self._state.repo_revision = self._repo_revision
         checkpoints = getattr(self._prepare_next_turn, "checkpoints", ())
+        snapshot = getattr(self._prepare_next_turn, "snapshot", None)
+        if callable(snapshot):
+            self._state.compaction_state = {**snapshot(), "pending_usage": {}}
         known = {item.get("checkpoint_id") for item in self._state.compaction_checkpoints}
         self._state.compaction_checkpoints.extend(
             checkpoint.to_dict()

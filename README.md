@@ -62,3 +62,5 @@ forgeAgent chat --repo .
 ## License
 
 Forge Agent 采用 [MIT 许可证](LICENSE)。
+
+Chat saves its compacted model view alongside the full conversation and checks its history prefix before reuse.

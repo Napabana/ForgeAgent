@@ -229,7 +229,7 @@ def _context(tmp_path, history: ConversationHistory, budget: TokenBudget, log: E
     )
 
 
-def test_compaction_returns_pruning_only_view_when_stage_a_relief_is_enough(tmp_path):
+def test_compaction_summarizes_even_when_stage_a_relief_is_enough(tmp_path):
     history = _history_for_compaction()
     canonical_before = history.to_dicts()
     keep_recent_tokens = _recent_budget(history)
@@ -284,13 +284,15 @@ def test_compaction_returns_pruning_only_view_when_stage_a_relief_is_enough(tmp_
 
     assert result is not None and result.history_override is not None
     visible = "\n".join(message.content for message in result.history_override)
-    assert "[Pruned old tool output]" in visible
-    assert "[Compacted earlier context" not in visible
+    assert "[Compacted earlier context" in visible
     assert "recent working set must remain raw" in visible
     assert history.to_dicts() == canonical_before
-    assert strategy.entries == []
     checkpoint = strategy.checkpoints[0]
-    assert checkpoint.summary_method == "none"
+    assert checkpoint.summary_method == "extractive-v1"
+    restored = TraceableCompaction(threshold=threshold, target_ratio=threshold / 2)
+    restored.restore(strategy.snapshot(), history)
+    assert restored(context).history_override == result.history_override
+    assert not restored.checkpoints
     assert checkpoint.pruning_method == pruner.method
     assert checkpoint.pruned_event_ids == ("o-file",)
     assert checkpoint.pruned_after_tokens < checkpoint.pruned_before_tokens

@@ -209,24 +209,6 @@ class TraceableCompaction:
             tools=context.tool_schemas,
         )
 
-        # Stage A 已经把完整 request 拉回 threshold 以下时，不制造 semantic summary。
-        if pruning.pruned_units and pruned_pressure.ratio < self.threshold:
-            checkpoint = self._make_checkpoint(
-                context=context,
-                source_event_ids=pruning.pruned_event_ids,
-                before_tokens=before_tokens,
-                after_tokens=context.token_budget.count_messages(pruned_raw),
-                summary_method="none",
-                summary_hash="",
-                retained_tail=len(messages) - tail_start,
-                retained_tail_tokens=retained_tail_tokens,
-                pressure=pressure,
-                projected_after_tokens=pruned_pressure.projected_input,
-                pruning=pruning,
-            )
-            self._record_checkpoint(context, checkpoint)
-            return PrepareNextTurnResult(history_override=tuple(pruned_messages))
-
         dropped = pruned_messages[1:tail_start]
         if not dropped:
             if pruning.pruned_units:
@@ -401,12 +383,6 @@ class TraceableCompaction:
         context: PrepareNextTurnContext,
         messages: list[LLMMessage],
     ) -> PrepareNextTurnResult | None:
-        """仅在同一 Task 内复用 active summary；新 Chat round 的 Goal 变化时立即失效。"""
-        active = self._active_view
-        if active is not None and active.task_description != context.task.description:
-            self._active_view = None
-            return None
-
         active_messages = self._active_messages(messages)
         if active_messages is None:
             return None
@@ -420,26 +396,6 @@ class TraceableCompaction:
         if active_pressure.ratio < self.threshold:
             return PrepareNextTurnResult(history_override=tuple(active_messages))
 
-        recent_units = recent_history_units(
-            active_raw,
-            self.keep_recent_tokens,
-            counter=context.token_budget.counter,
-        )
-        if not recent_units:
-            return None
-        protected_from = recent_units[0].indices[0]
-        pruning = self.pruner.prune(active_messages, protected_from_index=protected_from)
-        if not pruning.pruned_units:
-            return None
-        pruned_messages = list(pruning.messages)
-        pruned_pressure = context.token_budget.request_pressure(
-            system_text=context.system_content,
-            repo_map_text=context.repo_map_content,
-            history=_message_dicts(pruned_messages),
-            tools=context.tool_schemas,
-        )
-        if pruned_pressure.ratio < self.threshold:
-            return PrepareNextTurnResult(history_override=tuple(pruned_messages))
         return None
 
     def _active_messages(self, messages: list[LLMMessage]) -> list[LLMMessage] | None:
