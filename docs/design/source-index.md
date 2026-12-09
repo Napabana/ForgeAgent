@@ -26,3 +26,7 @@
 | `examples/` | 展示如何把 Forge Agent 接到 Harbor 等评测流程。 | [集成示例](evaluation.md) |
 
 编码任务的轨迹核对入口是 `src/evals/trace_evidence.py`，Harbor 用量序列化入口是 `src/evals/forge_usage_extract.py`。两者同时服务于源码运行和安装包。
+
+## Chat 管理与恢复入口
+
+项目指引位于 [project_guidance.py](../../src/context/project_guidance.py)，斜杠管理命令共用 [chat_management.py](../../src/entry/chat_management.py)。[workspace_install.py](../../src/tools/workspace_install.py) 组装工作区隔离参数，[chat_recovery.py](../../src/durable_runtime/chat_recovery.py) 核查中断工具的实际结果。

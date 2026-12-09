@@ -12,6 +12,8 @@ tests/test_cli_isolate.py
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from click.testing import CliRunner
 
@@ -72,7 +74,8 @@ def test_isolate_invokes_orchestrate_run(tmp_path, monkeypatch):
     from entry.cli import cli
     runner = CliRunner()
     result = runner.invoke(
-        cli, ["run", "--task", "do something",
+        cli, ["--config", str(Path(cli_mod.__file__).parents[1] / "config/default.yaml"),
+              "run", "--task", "do something",
               "--repo", str(repo), "--isolate"],
         catch_exceptions=False,
     )
@@ -124,6 +127,7 @@ def test_isolate_accepts_discard_result_policy(tmp_path, monkeypatch):
     result = CliRunner().invoke(
         cli,
         [
+            "--config", str(Path(cli_mod.__file__).parents[1] / "config/default.yaml"),
             "run", "--task", "verify only", "--repo", str(repo),
             "--isolate", "--result-policy", "discard",
         ],

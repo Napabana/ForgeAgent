@@ -31,6 +31,7 @@ def dispatch(ctx, group, argument, defaults, *, allowed=None):
         command = group.commands[args[0]]
         with command.make_context(args[0], args[1:], parent=ctx, default_map=defaults) as child:
             command.invoke(child)
+        return True
     except click.exceptions.Exit:
         pass
     except (ValueError, OSError, click.ClickException, click.Abort) as exc:

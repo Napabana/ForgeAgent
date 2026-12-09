@@ -55,6 +55,22 @@ forgeAgent run --repo . --task "只读分析 CLI 入口，列出涉及的文件"
 forgeAgent chat --repo .
 ```
 
+## 在 Chat 管理项目
+
+第一次进入仓库时，输入 `trust` 允许加载项目 Skill 和逐级 AGENTS.md。输入 `/init` 可让 Agent 根据仓库实际内容创建或完善指引。
+
+| 目的 | 在 `you >` 输入 |
+|---|---|
+| 找回会话 | `/sessions` 列出各项目会话，`/resume ID` 打开当前仓库保存的会话，`/workspace open PATH` 打开另一项目。首轮后台生成标题，也可用 `/rename NAME` 命名。 |
+| 查询或修改配置 | `/config get KEY`、`/config set KEY VALUE`。保存的设置在新打开的 Chat 生效，当前配置见 `/status` 和 `/tokens`。 |
+| 查看 Skill、MCP | `/skills` 区分可用与已加载，`/skills update NAME` 更新项目安装来源。`/mcp` 区分已配置、已连接、已发现和实际执行，`/mcp reload` 应用连接配置。 |
+| 查历史与项目记忆 | `/memory search QUERY`、`/memory log`、`/log list`。压缩视图经过前缀校验后复用；开启持久化归档时，Agent 可用 `history_search` 找回原文 ID，再用 `archive_read` 引用原始消息。 |
+| 续做中断任务 | `/recovery assess` 核查未决工具，`/resume` 续跑原 Run。写后摘要匹配可复用回执。Shell 结果不确定时，先确认旧进程已停止，再选择 `keep` 保留现场，让 Agent 核查并完成余下工作。 |
+
+普通模式的 Linux 本地 workspace Shell 需要 `/usr/bin/bwrap`。项目 pip 安装将源码只读挂载，依赖写入 `.forge-deps/site`。内置 `test` 优先运行 pytest；使用项目安装目录且未显式指定解释器时，它在同一隔离环境执行，可通过 `pip install pytest` 补齐测试依赖。Docker 模式使用自己的运行时。
+
+Worker 默认分配额度受当前有效窗口 20%、Worker 模型窗口及剩余共享余额限制。Lead 在委派说明中指定问题、起始文件、需要返回的证据和停止条件。
+
 ## 阅读入口
 
 [使用手册](USAGE.md) · [设计导航](docs/README.md) · [源码索引](docs/design/source-index.md) · [开发记录](docs/development/README.md) · [阶段变更](CHANGELOG.md)
@@ -62,14 +78,3 @@ forgeAgent chat --repo .
 ## License
 
 Forge Agent 采用 [MIT 许可证](LICENSE)。
-
-Chat saves its compacted model view alongside the full conversation and checks its history prefix before reuse.
-With the durable archive enabled, Chat can search earlier user messages with history_search and retrieve a matching source with archive_read.
-On Linux, simple local pip install commands use /usr/bin/bwrap to install into .forge-deps/site with the project source mounted read-only. If isolation is unavailable the install reports the missing capability.
-The same Bubblewrap binary is required for the local workspace Shell in normal approval modes. Docker uses its existing runtime. The built-in file and Git tools remain available without Bubblewrap.
-For pytest, prefer the test tool with path, args and cwd. Direct unittest and pytest invocations can supply diagnostic test evidence when the process exit and runner summary agree.
-Interactive Chat asks once for project document trust before the first prompt. Type trust to enable project guidance and on-demand Skill discovery. Use /skills list, inspect, update or reload while staying in Chat.
-Worker assignments specify a question, bounded search scope, evidence and stopping condition. Each worker can spend up to one fifth of the effective context window, within the available shared allowance.
-Use /mcp in Chat to distinguish configured servers, discovered and exposed tools, and actual tool executions. /mcp list, inspect, test, add, enable, disable, remove and reload manage connections between rounds.
-Trusted AGENTS.md files load from repository root to the selected directory. Use /init to generate or update guidance. Chat also supports /workspace status, /workspace open PATH, /memory search QUERY, /memory log, /log list and /log show FILE.
-For an interrupted Chat run, /recovery inspects the pending step; /resume checks it before continuing. Verified file writes need no replay. For ambiguous partial effects, keep records your decision to retain the workspace and hands the unfinished task back to the agent. Confirm the old process has stopped before choosing keep.

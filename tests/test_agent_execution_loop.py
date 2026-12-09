@@ -466,7 +466,7 @@ class TestLLMError:
             def complete(self, messages, tools):
                 raise ConnectionError("API unreachable")
 
-        agent = Agent(CrashingBackend([]), registry)
+        agent = Agent(CrashingBackend([]), registry, AgentConfig(llm_retry_delay=0))
         result = agent.run(task, log)
 
         assert result.status == RunStatus.FAILED
@@ -479,7 +479,7 @@ class TestLLMError:
             def complete(self, messages, tools):
                 raise TimeoutError("timeout")
 
-        agent = Agent(CrashingBackend([]), registry)
+        agent = Agent(CrashingBackend([]), registry, AgentConfig(llm_retry_delay=0))
         agent.run(task, log)
 
         events = log.replay()

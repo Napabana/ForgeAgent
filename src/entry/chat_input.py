@@ -43,6 +43,7 @@ COMMANDS = {
     "/skills": "List, inspect, update or reload project skills",
     "/mcp": "Show connected tools",
     "/compact": "Inspect context compaction",
+    "/config": "Read or save configuration",
     "/init": "Create or update project guidance",
     "/memory": "Inspect or review project memory",
     "/workspace": "Show trust, revoke it, or open another workspace",

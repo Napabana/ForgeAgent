@@ -225,3 +225,19 @@ def test_model_choices_are_adjacent_to_input(monkeypatch):
         monkeypatch.setattr(PromptSession, "prompt", check_layout)
         profile = SimpleNamespace(model="primary-model", provider="openai")
         assert chat_input.choose_model({"main": profile}, profile, allow_default=True) is None
+
+
+def test_manage_project_without_leaving_chat(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(f"agent:\n  log_dir: {tmp_path}/logs\nmemory:\n  root: {tmp_path}/memory\n"
+                   f"durable_runtime:\n  root: {tmp_path}/runtime\n", encoding="utf-8")
+    monkeypatch.setattr("entry.cli._chat_backend", lambda config: MockBackend([]))
+    commands = ["/config set durable_runtime.enabled true", "/config get durable_runtime.enabled",
+                "/workspace status", "/memory log", "/log list", "/skills list", "/mcp", "/status", "/exit"]
+    result = CliRunner().invoke(cli, ["--config", str(cfg), "chat", "--repo", str(repo)],
+                                input="\n".join(commands)+"\n", catch_exceptions=False)
+    assert result.exit_code == 0 and "CHAT STATUS" in result.output
+    assert "granted_scopes" in result.output and "true" in result.output
+    assert "Command failed" not in result.output and "Unknown command" not in result.output

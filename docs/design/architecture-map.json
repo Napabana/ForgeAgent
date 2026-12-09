@@ -149,6 +149,7 @@
         "src/tools/git_tool.py",
         "src/tools/search_tool.py",
         "src/tools/shell_tool.py",
+        "src/tools/workspace_install.py",
         "src/tools/test_tool.py"
       ],
       "related_documents": [
@@ -192,6 +193,7 @@
         "src/agent/session_store.py",
         "src/context/*.py",
         "src/entry/chat.py",
+        "src/entry/chat_management.py",
         "src/llm/capabilities.py"
       ],
       "related_documents": [
@@ -407,6 +409,8 @@
       "source_patterns": [
         "src/durable_runtime/*.py",
         "src/context/archive.py",
+        "src/context/project_guidance.py",
+        "src/durable_runtime/chat_recovery.py",
         "src/context/compaction.py",
         "src/tools/archive_read.py",
         "src/llm/cache_audit.py",

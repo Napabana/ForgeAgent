@@ -166,7 +166,24 @@ class PytestTool(BaseTool):
             test_path,
         ]
         exec_args = getattr(self._runtime, "exec_args", None)
-        if callable(exec_args):
+        local_packages = (Path(self._default_cwd) / ".forge-deps/site" if self._default_cwd else None)
+        if (type(self._runtime) is LocalRuntime and not self._python_executable
+                and local_packages is not None and local_packages.is_dir()):
+            from tools.workspace_install import bubblewrap, workspace_command
+            binary = bubblewrap()
+            if not binary:
+                return ToolResult(False, "", "Testing project-installed packages requires /usr/bin/bwrap",
+                                  ToolErrorType.PERMISSION_DENIED)
+            try:
+                if Path(test_path).is_absolute():
+                    cmd_parts[-1] = str(Path("/workspace") / Path(test_path).resolve().relative_to(
+                        Path(self._default_cwd).resolve()))
+                cmd_parts[0] = "/usr/bin/python3"
+                command = workspace_command(binary, self._default_cwd, cwd, cmd_parts)
+            except (OSError, ValueError) as exc:
+                return ToolResult(False, "", str(exc), ToolErrorType.INVALID_ARGUMENTS)
+            run_result = self._runtime.exec(command, cwd=self._default_cwd, timeout=PYTEST_TIMEOUT)
+        elif callable(exec_args):
             run_result = exec_args(
                 cmd_parts,
                 cwd=cwd,

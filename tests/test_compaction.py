@@ -337,6 +337,7 @@ def _chat_config(tmp_path) -> AppConfig:
     config = AppConfig()
     config.agent.max_steps = 1
     config.agent.budget_tokens = 2_000
+    config.agent.skills_global_dir = str(tmp_path / "empty-skills")
     config.agent.log_dir = str(tmp_path / "logs")
     config.context.history_window = 20
     return config

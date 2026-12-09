@@ -29,3 +29,4 @@ SDK 派生文本无法读取时检查结构化内容；缺少供应商用量时�
 ## 使用边界
 
 凭据使用私有用户配置、环境变量或系统凭据库。实际模型窗口、协议及缓存字段取决于供应商返回和已配置能力。
+Chat exposes the persisted settings via /config get, /config set and /config path. All three share the CLI key and value validation. Configuration inspection reports saved settings; /status and /tokens report active round settings.

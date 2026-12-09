@@ -1619,6 +1619,11 @@ def chat(
                             renderer.line(str(exc), "status.error")
                     else:
                         session.show_runtime(cmd, arg or None)
+                elif cmd == "/config":
+                    from entry.chat_management import dispatch
+                    changed = dispatch(ctx, config_commands, arg, {}, allowed={"get", "set", "path"})
+                    if changed and arg.startswith("set "):
+                        renderer.line("Saved settings take effect in newly opened chats.", "text.secondary")
                 elif cmd == "/workspace" and arg.startswith("open "):
                     path = (repo_path / arg[5:].strip().strip('"')).resolve()
                     if path.is_dir():
@@ -1742,6 +1747,7 @@ def chat(
                         "    /plan /skills /mcp /compact — inspect execution details\n"
                         "    /recovery /archive /cache — inspect recovery and durable records\n"
                         "    /skills list|inspect|add|update|remove|reload — manage project Skills\n"
+                        "    /config get KEY | set KEY VALUE | path — inspect or save configuration\n"
                         "    /init — inspect repository and create or update AGENTS.md\n"
                         "    /workspace status|trust|revoke|open PATH; /memory status|show|search|log|approve|reject; /log list|show FILE\n"
                         "    /help   — show this help\n"
