@@ -1,5 +1,8 @@
 # 配置、模型与用量
 
+Responses 的终止状态先于工具解析：failed、incomplete 或 cancelled 会结束该次请求。
+SDK 派生文本无法读取时检查结构化内容；缺少供应商用量时沿用估算标记。
+
 `config get` 返回指定键的有效值，`config set` 在文件锁内编辑用户 YAML 并保留注释。
 写入前使用运行时 schema 校验完整候选配置。已启动进程在下次启动时载入新值。
 

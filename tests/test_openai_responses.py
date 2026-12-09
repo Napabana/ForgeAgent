@@ -18,6 +18,17 @@ def _backend(model="gpt-5.4"):
         return OpenAIResponsesBackend(model=model, api_key="sk-test")
 
 
+def test_sdk_null_output_and_failed_partial_call():
+    from openai.types.responses import Response
+    from llm.openai_responses import _parse_response
+
+    result = _parse_response(Response.model_construct(output=None), [])
+    assert result.action.action_type == ActionType.GIVE_UP
+    assert result.usage.estimated
+    partial = {"status": "failed", "output": [{"type": "function_call", "name": "write"}]}
+    assert _parse_response(partial, []).action.action_type == ActionType.GIVE_UP
+
+
 def _usage(input_tokens=80, output_tokens=40):
     return SimpleNamespace(
         input_tokens=input_tokens,

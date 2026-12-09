@@ -249,6 +249,12 @@ def _to_responses_tool(
 
 def _parse_response(response: Any, input_items: list[dict[str, Any]]) -> LLMResponse:
     output = _field(response, "output", None) or []
+    status = _string_value(_field(response, "status", ""))
+    error = _field(response, "error", None)
+    if status in {"failed", "incomplete", "cancelled"} or error:
+        reason = _string_value(_field(error, "message", "")) or status
+        return LLMResponse(action=Action(ActionType.GIVE_UP, "", message=reason),
+                           raw_content="", usage=_response_usage(response, input_items, ""))
     function_call = next(
         (item for item in output if _field(item, "type", "") == "function_call"),
         None,
@@ -317,7 +323,12 @@ def _text_action(text: str, reasoning: str) -> Action:
 
 
 def _response_output_text(response: Any, output: list[Any]) -> str:
-    text = _field(response, "output_text", "")
+    try:
+        text = _field(response, "output_text", "")
+    except (TypeError, AttributeError):
+        # Some SDK releases iterate optional output/content in this derived property.
+        logger.debug("Responses output_text unavailable; reading structured output", stack_info=True)
+        text = ""
     if isinstance(text, str) and text:
         return text
     parts: list[str] = []
