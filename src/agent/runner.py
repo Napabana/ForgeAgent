@@ -196,7 +196,7 @@ class ExecutionRunner:
             "mcp": dataclasses.asdict(self.mcp_config) if self.mcp_config else None,
         }))
         dynamic_tools = {"memory_read", "memory_propose", "memory_search", "delegate_tasks", "worker_status",
-                         "worker_wait", "archive_read"}
+                         "worker_wait", "archive_read", "history_search"}
         registry_digest = digest(encode([dataclasses.asdict(schema) for schema in self.registry.get_schemas()
                                          if schema.name not in dynamic_tools]))
         resumable = (

@@ -219,6 +219,7 @@ class ChatSession:
         # 构建这轮的 Task（repo_path 固定，description 用用户输入）
         task = Task(
             description=user_input,
+            chat_round=round_number,
             repo_path=self.repo_path,
             max_steps=self.config.agent.max_steps,
             budget_tokens=self.config.agent.budget_tokens,

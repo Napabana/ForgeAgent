@@ -316,13 +316,14 @@ class Agent:
         if durable:
             durable.log = log
         if durable and durable.archive is not None:
-            from tools.archive_read import ArchiveReadTool
+            from tools.archive_read import ArchiveReadTool, HistorySearchTool
 
-            if self._registry.get_tool("archive_read") is not None:
+            if any(self._registry.get_tool(n) is not None for n in ("archive_read", "history_search")):
                 raise ValueError("archive_read is reserved for the current Run")
             archive_tool = ArchiveReadTool(durable.archive, self._is_cancel_requested,
                                            self._cfg.durable_runtime_config.archive_read_max_chars)
             self._registry.register(archive_tool)
+            self._registry.register(HistorySearchTool(durable.archive, self._is_cancel_requested))
         try:
             with self._registry.task_scope():
                 result = self._run(task, log, history)
@@ -344,6 +345,7 @@ class Agent:
                 durable.log = None
             if archive_tool is not None:
                 self._registry.unregister(archive_tool.name)
+                self._registry.unregister("history_search")
 
     def _run(self, task: Task, log: EventLog, history: ConversationHistory | None = None) -> RunResult:
         """执行一次完整的 agent 运行。"""
@@ -2201,7 +2203,7 @@ class Agent:
     def _annotate_archive_view(messages, archive) -> tuple[LLMMessage, ...]:
         return tuple(
             dataclasses.replace(message, content=message.content +
-                                f"\n[Archived context: use archive_read with id {archive_id} to find source IDs.]")
+                                f"\n[Archived context: use history_search to find earlier user instructions, or archive_read with id {archive_id} to find source IDs.]")
             if archive_id else message
             for message, archive_id in zip(messages, archive.model_archive_ids(), strict=True)
         )

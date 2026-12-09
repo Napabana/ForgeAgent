@@ -64,3 +64,4 @@ forgeAgent chat --repo .
 Forge Agent 采用 [MIT 许可证](LICENSE)。
 
 Chat saves its compacted model view alongside the full conversation and checks its history prefix before reuse.
+With the durable archive enabled, Chat can search earlier user messages with history_search and retrieve a matching source with archive_read.

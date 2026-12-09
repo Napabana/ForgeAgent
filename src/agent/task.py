@@ -203,6 +203,7 @@ class Task:
     inferred_require_tests: bool = False
     max_steps: int = 40                 # 最大循环步数，超出则熔断
     budget_tokens: int = 80_000         # 整次运行的 token 预算
+    chat_round: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

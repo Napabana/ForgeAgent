@@ -148,3 +148,18 @@ def test_archive_bundle_copies_transitive_sources_without_replacing_destination(
     with DurableRuntimeStore(identity, runtime) as store:
         assert len(ContextArchive(store, "destination").records()) == count
     record_property("archive_bundle_correct", 1)
+
+
+def test_history_search_recovers_user_source_in_own_scope(tmp_path):
+    from tools.archive_read import HistorySearchTool
+    with DurableRuntimeStore(ProjectIdentity("project", "path", str(tmp_path)), tmp_path) as store:
+        for scope, value in (("one", "keep three constraints"), ("two", "secret constraints")):
+            run = DurableRun(store, scope, scope)
+            archive = ContextArchive(store, scope)
+            with run.transaction() as db:
+                archive.capture_history(db, [{"role": "user", "content": value}])
+        archive = ContextArchive(store, "one")
+        result = HistorySearchTool(archive, lambda: False).execute({"query": "constraints", "role": "user"})
+        matches = json.loads(result.output)["matches"]
+        assert len(matches) == 1
+        assert "keep three" in archive.read(matches[0]["id"], 0, 1000)["content"]

@@ -25,3 +25,4 @@ Chat 在每轮开始检查仓库变化，并把这份状态交给增量 RepoMap�
 摘要可能遗漏语义。旧轮次需要可校验的历史快照。会话回退保留原会话和仓库现状。
 
 Tool pruning and summarization run in the same pressure cycle. Chat persists the resulting view with its source-prefix digest and appends subsequent history on reuse.
+history_search searches raw archived messages within the active scope. It returns bounded snippets and archive IDs; older records without round metadata return a null round.
