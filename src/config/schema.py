@@ -278,8 +278,26 @@ def _context_budget_spec(*, model_name: str, context_window: int | None, model_m
 
 
 def _refresh_budget_bridges(config: AppConfig) -> None:
-    config.agent.budget_tokens = _context_budget_spec(model_name=config.llm.model, context_window=config.llm.context_window, model_max_output_tokens=config.llm.model_max_output_tokens, request_max_output_tokens=config.llm.max_output_tokens, context_budget_cap=config.agent.context_budget_cap, safety_margin_tokens=config.agent.context_safety_margin_tokens)
-    config.llm.max_tokens = RequestTokenSpec(config.llm.max_output_tokens, context_window=config.llm.context_window, model_max_output_tokens=config.llm.model_max_output_tokens, semantic_packet_max_tokens=config.context.semantic_packet_max_tokens, context_budget_cap=config.agent.context_budget_cap, context_safety_margin_tokens=config.agent.context_safety_margin_tokens)
+    cap = config.agent.context_budget_cap
+    if cap is None and config.llm.context_window is None:
+        cap = 131_072
+    config.agent.budget_tokens = _context_budget_spec(model_name=config.llm.model, context_window=config.llm.context_window, model_max_output_tokens=config.llm.model_max_output_tokens, request_max_output_tokens=config.llm.max_output_tokens, context_budget_cap=cap, safety_margin_tokens=config.agent.context_safety_margin_tokens)
+    config.llm.max_tokens = RequestTokenSpec(config.llm.max_output_tokens, context_window=config.llm.context_window, model_max_output_tokens=config.llm.model_max_output_tokens, semantic_packet_max_tokens=config.context.semantic_packet_max_tokens, context_budget_cap=cap, context_safety_margin_tokens=config.agent.context_safety_margin_tokens)
+
+
+def context_budget_info(config):
+    from math import ceil
+    from context.token_budget import TokenBudget
+
+    budget = TokenBudget(total=config.agent.budget_tokens)
+    cap = config.agent.context_budget_cap
+    window = config.llm.context_window
+    source = "model profile" if window is not None else "fallback"
+    if cap is not None and (window is None or cap <= window):
+        source = "configured cap"
+    return {"budget_source": source, "effective_window": budget.effective_context_window,
+            "available_input": budget.available_input_tokens,
+            "compaction_at": ceil(budget.available_input_tokens * config.context.compaction_threshold)}
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:
@@ -496,7 +514,7 @@ def _parse(data: dict[str, Any]) -> AppConfig:
     if strict_tool_schema not in {"auto", "on", "off"}:
         raise ValueError("llm.strict_tool_schema must be one of: auto, on, off")
 
-    legacy_budget = _optional_positive_int(agent_raw, "budget_tokens") if "budget_tokens" in agent_raw else 80_000
+    legacy_budget = _optional_positive_int(agent_raw, "budget_tokens") if "budget_tokens" in agent_raw else None
     context_budget_cap = _optional_positive_int(agent_raw, "context_budget_cap") if "context_budget_cap" in agent_raw else legacy_budget
     safety_margin = int(agent_raw.get("context_safety_margin_tokens", 1024))
     if safety_margin < 0:

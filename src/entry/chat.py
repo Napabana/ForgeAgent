@@ -444,9 +444,11 @@ class ChatSession:
             else:
                 ui.line("No patch recorded for the last round.")
         elif command == "/tokens":
-            window = self.config.llm.context_window
+            from config.schema import context_budget_info
+            limits = context_budget_info(self.config)
+            window = limits["effective_window"]
             used = ui.details.get("input_tokens")
-            ui.panel("TOKEN USAGE", {"Session": _format_usage(self.usage),
+            ui.panel("TOKEN USAGE", {**limits, "Session": _format_usage(self.usage),
                      "Latest model input": used, "Context window": window,
                      "Context used": f"{used / window:.1%}" if used is not None and window else None})
         elif command == "/skills":

@@ -186,6 +186,16 @@ agent:
     assert budget.safety_margin_tokens == 1_024
 
 
+def test_uncapped_model_window_and_fallback(tmp_path):
+    from config.schema import context_budget_info
+    path = tmp_path / "config.yaml"
+    path.write_text("llm:\n  context_window: 300000\n")
+    assert context_budget_info(load_config(path))["effective_window"] == 300000
+    path.write_text("llm: {}\n")
+    info = context_budget_info(load_config(path))
+    assert (info["budget_source"], info["effective_window"]) == ("fallback", 131072)
+
+
 def test_context_budget_spec_serializes_through_task(tmp_path) -> None:
         config_path = tmp_path / "legacy.yaml"
         config_path.write_text(

@@ -14,7 +14,7 @@ agent:
   skills_max_loaded: 3
   skills_max_chars: 12000
   skills_reference_max_chars: 8000
-  context_budget_cap: 131072
+  # context_budget_cap: 131072  # optional limit on the model window
   context_safety_margin_tokens: 8192
   log_dir: ~/.forge-agent/logs
 mcp:

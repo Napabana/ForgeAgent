@@ -1,5 +1,7 @@
 # Forge Agent
 
+用 `forgeAgent doctor` 查看模型上下文上限来源和压缩阈值，Chat 内可用 `/tokens` 查询。
+
 跨项目找回对话用 `forgeAgent sessions`。从清单复制 ID，然后执行 `forgeAgent sessions --resume SESSION_ID`。
 首轮消息自动生成会话标题，可用 `/rename` 修改。
 

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import click
 import yaml
 
+from config.schema import context_budget_info
 from llm.router import create_backend_from_config
 from llm.base import LLMMessage
 
@@ -146,6 +147,7 @@ def environment_summary(config, config_path: Path, repo: Path, *, check_model: b
     return {
         "config_path": str(config_path), "config_exists": config_path.is_file(),
         "provider": config.llm.provider, "model": config.llm.model, "protocol": config.llm.protocol,
+        **context_budget_info(config),
         "credential_available": bool(config.llm.api_key),
         "git": shutil.which("git"), "python": sys.executable,
         "git_workspace": available(["git", "rev-parse", "--is-inside-work-tree"]),
