@@ -29,21 +29,20 @@ class AgentProfile:
     instruction: str
     tools: frozenset[str]
     max_steps: int
-    max_tokens: int
 
 
 PROFILES = {
     "explorer": AgentProfile(
         "explorer", "Explore the repository structure and call paths. Return concise JSON with summary, findings, recommendations and optional memory_candidates for Lead review. Do not change files.",
-        frozenset({"file_read", "file_view", "search_text", "find_files", "find_symbol", "git_status", "memory_search", "memory_read"}), 12, 24_000,
+        frozenset({"file_read", "file_view", "search_text", "find_files", "find_symbol", "git_status", "memory_search", "memory_read"}), 12,
     ),
     "test_analyst": AgentProfile(
         "test_analyst", "Inspect existing tests and likely regressions. Return concise JSON with summary, findings, recommendations and optional memory_candidates for Lead review. Do not run tests or change files.",
-        frozenset({"file_read", "file_view", "search_text", "find_files", "find_symbol", "git_status", "memory_search", "memory_read"}), 12, 24_000,
+        frozenset({"file_read", "file_view", "search_text", "find_files", "find_symbol", "git_status", "memory_search", "memory_read"}), 12,
     ),
     "reviewer": AgentProfile(
         "reviewer", "Review the current diff for bugs and safety risks. Return concise JSON with summary, findings, recommendations and optional memory_candidates for Lead review, including file and line evidence. Do not change files.",
-        frozenset({"file_read", "file_view", "search_text", "find_files", "find_symbol", "git_status", "git_diff", "memory_search", "memory_read"}), 12, 24_000,
+        frozenset({"file_read", "file_view", "search_text", "find_files", "find_symbol", "git_status", "git_diff", "memory_search", "memory_read"}), 12,
     ),
 }
 
@@ -73,6 +72,7 @@ class WorkerResult:
     termination_reason: str | None = None
     resource_reason: str | None = None
     evidence: list[dict] | None = None
+    effective_window: int | None = None
 
     def to_dict(self) -> dict:
         return dataclasses.asdict(self)
@@ -219,18 +219,21 @@ class AgentCoordinator:
         return max(0, remaining)
 
     def prompt(self) -> str:
-        profiles = ", ".join(f"{role}: up to {profile.max_tokens:,}" for role, profile in PROFILES.items())
         return (
             f"[Worker delegation] Available Worker pool: {self.available_tokens():,} cumulative tokens. "
-            f"Role caps: {profiles}. Delegate only independent work that will inform a Lead decision. "
-            "Describe one question, known context, evidence to return, and a clear stopping point per Worker. "
+            f"Roles: {', '.join(PROFILES)}. Budget up to 20% of the effective model window per worker. "
+            "Assign one concrete question and name a starting file or bounded search scope. "
+            "Specify what evidence to return, the desired deliverable and a stop condition. "
+            "Return partial findings with paths before spending the remaining budget on broad searches. "
             "Handle quick lookups yourself. Continue independent work; only wait for a required result."
         )
 
     def allocations(self, requests: list[WorkerRequest]) -> list[int]:
         self.validate_requests(requests)
         each = self.available_tokens() // len(requests)
-        return [min(each, PROFILES[request.role].max_tokens) for request in requests]
+        from context.token_budget import TokenBudget
+        window = TokenBudget(total=self.agent_config.budget_tokens).effective_context_window
+        return [min(each, max(1, window // 5)) for request in requests]
 
     def validate_requests(self, requests: list[WorkerRequest]) -> None:
         if self.closed:
@@ -363,6 +366,9 @@ class AgentCoordinator:
         profile = PROFILES[request.role]
         created = self.backend_factory(request.role)
         backend, budget_tokens = created if isinstance(created, tuple) else (created, self.agent_config.budget_tokens)
+        from context.token_budget import TokenBudget
+        worker_window = TokenBudget(total=budget_tokens).effective_context_window
+        token_limit = min(token_limit, max(1, worker_window // 5))
         runtime = None
         try:
             if self.sandbox_workers:
@@ -438,7 +444,8 @@ class AgentCoordinator:
                             time.monotonic() - started, result.trace_path, self.parent_task_id,
                             result.usage_complete, memory_candidates,
                             token_limit, result.termination_reason, result.resource_reason,
-                            WorkerProgress.saved_evidence(result.trace_path) if not result.is_success() else None)
+                            WorkerProgress.saved_evidence(result.trace_path) if not result.is_success() else None,
+                            worker_window)
 
     def _worker_checkpoint(self, task_id: str) -> dict | None:
         settings = self.agent_config.durable_runtime_config

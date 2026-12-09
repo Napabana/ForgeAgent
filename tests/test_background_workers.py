@@ -157,7 +157,7 @@ def _run_comparison(tmp_path, mode, record_property):
         assert all(result_text not in message.content for call in lead.received_messages[:3] for message in call)
         assert any(result_text in message.content for message in lead.received_messages[3])
         assert lead_end < event_index("worker_result_delivered") < event_index("worker_result_read")
-        assert receipt["token_limit"] == 20_000 and receipt["used_tokens"] == 0
+        assert receipt["token_limit"] == 16_000 and receipt["used_tokens"] == 0
         assert overlap > 0
     else:
         assert worker_end <= timestamp(events[delegate_end]) <= timestamp(events[lead_begin])
@@ -208,7 +208,7 @@ def _run_partial_report(tmp_path, record_property, *, timed_out):
     coordinator = AgentCoordinator(
         repo_path=str(repo), log_dir=str(tmp_path / "logs"), parent_task_id="lead",
         backend_factory=lambda _: worker, registry_factory=_build_run_registry,
-        agent_config=AgentConfig(worker_mode="background", repo_map_mode="none"),
+        agent_config=AgentConfig(worker_mode="background", repo_map_mode="none", budget_tokens=120_000),
         engine=TaskEngine(tmp_path / "tasks.db"), timeout_seconds=1.5 if timed_out else 20,
     )
     background = coordinator.background

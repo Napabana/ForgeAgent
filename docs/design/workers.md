@@ -34,3 +34,4 @@ Worker 完成即交付。额度不足、超时或中断时，结果包含停止�
 ## 使用边界
 
 Worker 执行只读工作，Lead 持有变更与决策责任。`worker_wait` 的 `workspace_changed` 提示结果是否需要按当前工作区复核。超时可先送回已观察到的证据，正在请求模型的线程仍会在安全边界后释放。累计 token 的请求前估算依赖模型计数器，强制的物理额度仍由支持可信计数的请求预算执行。Benchmark 的固定脚本用于核验机制，真实模型的效率收益需要配对运行。
+Batch reservations divide the available worker pool across parallel requests. A worker running a smaller model also clamps its reservation to one fifth of its own window. Completed result records expose effective_window, token_limit and measured usage.

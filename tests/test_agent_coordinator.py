@@ -96,7 +96,7 @@ def test_delegate_role_schema_matches_executor_and_failed_role_can_be_corrected(
     assert accepted.success and result["findings"] and result["trace_reference"]
 
 
-def test_default_worker_budget_allows_two_24k_workers(tmp_path, monkeypatch):
+def test_default_worker_budget_allocates_one_fifth_per_worker(tmp_path, monkeypatch):
     coordinator = _coordinator(tmp_path, lambda role: SlowBackend(_tracker(), role, delay=0.01))
     allocated = []
     run_worker = coordinator._run_worker
@@ -111,7 +111,7 @@ def test_default_worker_budget_allows_two_24k_workers(tmp_path, monkeypatch):
         WorkerRequest("test_analyst", "Find tests"),
     ])
     assert all(result.status == "success" for result in results)
-    assert allocated == [24_000, 24_000]
+    assert allocated == [16_000, 16_000]
 
 
 def test_worker_can_finish_read_only_analysis_when_lead_requires_plan(tmp_path):
@@ -131,15 +131,15 @@ def test_worker_returns_evidence_before_sending_an_unaffordable_request(tmp_path
     backend = MockBackend([
         Action(ActionType.TOOL_CALL, "read evidence", ToolCall("file_read", {"path": "fixture.txt"})),
         Action(ActionType.FINISH, "", message="unexpected second request"),
-    ], input_tokens=23_880, output_tokens=25)
+    ], input_tokens=15_880, output_tokens=25)
     coordinator = _coordinator(tmp_path, lambda role: backend)
     result = coordinator.delegate([WorkerRequest("explorer", "Find fixture evidence")])[0]
     assert backend.call_count == 1
     assert result.status == "incomplete" and result.resource_reason == "total_tokens"
-    assert result.token_limit == 24_000 and result.token_usage["total_tokens"] == 23_905
+    assert result.token_limit == 16_000 and result.token_usage["total_tokens"] == 15_905
     assert result.evidence[0]["location"] == {"path": "fixture.txt"}
     assert "fixture evidence" in result.evidence[0]["excerpt"]
-    assert any("24,000 remaining" in item.content for item in backend.received_messages[0])
+    assert any("16,000 remaining" in item.content for item in backend.received_messages[0])
     record_property("worker_tokens", result.token_usage["total_tokens"])
     record_property("worker_evidence_count", len(result.evidence))
 
