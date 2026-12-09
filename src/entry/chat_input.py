@@ -43,6 +43,10 @@ COMMANDS = {
     "/skills": "List, inspect, update or reload project skills",
     "/mcp": "Show connected tools",
     "/compact": "Inspect context compaction",
+    "/init": "Create or update project guidance",
+    "/memory": "Inspect or review project memory",
+    "/workspace": "Show trust, revoke it, or open another workspace",
+    "/log": "Inspect run logs",
 }
 
 _STYLE = Style.from_dict({

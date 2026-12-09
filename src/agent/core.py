@@ -352,6 +352,10 @@ class Agent:
         self._durable_view_step = None
         self._current_repo_path = task.repo_path
         self._model_repo_path = self._cfg.execution_workspace or task.repo_path
+        from context.project_guidance import guidance_files, read_guidance
+        sources = guidance_files(task.repo_path)
+        self._project_guidance = (read_guidance(sources) if sources and
+                                  self._project_scope_trusted(task.repo_path, "project_guidance") else "")
         self._memory_context = ""
         chat_turn = log.entrypoint == "chat" and history is not None
         fast_chat = chat_turn and self._cfg.durable_run is None and self._cfg.hooks is None
@@ -1769,10 +1773,11 @@ class Agent:
         )
 
     def _project_skills_trusted(self, repo_path: str) -> bool:
+        return self._project_scope_trusted(repo_path, "project_skills")
+
+    def _project_scope_trusted(self, repo_path, scope):
         if not self._cfg.workspace_trust_required:
             return True
-        if not (Path(repo_path) / ".agents" / "skills").is_dir():
-            return False
         from durable_runtime.store import DurableRuntimeStore, StoreFormatError
         from durable_runtime.workspace_trust import read_trust
         from project_memory.identity import ProjectIdentityResolver
@@ -1782,7 +1787,7 @@ class Agent:
             with DurableRuntimeStore(ProjectIdentityResolver.resolve(repo_path),
                                      settings.root if settings else None,
                                      timeout_ms=settings.busy_timeout_ms if settings else 5000) as store:
-                return "project_skills" in read_trust(store)
+                return scope in read_trust(store)
         except (OSError, StoreFormatError, ValueError):
             return False
 
@@ -2271,7 +2276,7 @@ class Agent:
             if self._executor.constraints.read_only else ""
         )
         runtime_context = "\n\n".join(
-            part for part in (constraint_context, planning_context, recovery_context, skill_context,
+            part for part in (constraint_context, getattr(self, "_project_guidance", ""), planning_context, recovery_context, skill_context,
                              getattr(self, "_memory_context", "")) if part
         )
         system_content = build_system_prompt(

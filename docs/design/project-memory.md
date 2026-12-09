@@ -19,3 +19,4 @@
 ## 使用边界
 
 记忆是项目级辅助信息。代码现状和独立验收继续作为当前任务的判断依据。
+Each run loads bounded AGENTS.md guidance along its own working-directory chain and retrieves project memory for its task. The prompt keeps deeper directory instructions after their ancestors. /init uses the existing agent tools to inspect the repository before editing guidance.

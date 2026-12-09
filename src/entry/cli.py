@@ -1544,6 +1544,10 @@ def chat(
                 continue
 
             # 内置命令
+            if user_input == "/init":
+                user_input = ("Inspect this repository and its existing AGENTS.md before editing. Create or update "
+                              "AGENTS.md with verified development commands and local conventions. Preserve existing "
+                              "user instructions. Cite the files that support your additions.")
             if user_input.startswith("/"):
                 parts = user_input.split(maxsplit=1)
                 cmd = parts[0].lower()
@@ -1599,6 +1603,32 @@ def chat(
                         for event in renderer.recoveries:
                             renderer.line(event, "action.recovery")
                     session.show_runtime(cmd, arg or None)
+                elif cmd == "/workspace" and arg.startswith("open "):
+                    path = (repo_path / arg[5:].strip().strip('"')).resolve()
+                    if path.is_dir():
+                        renderer.line(f"Opening {path}. /exit returns to this chat.", "text.secondary")
+                        ctx.invoke(chat, repo=str(path), continue_session=True, sandbox=sandbox,
+                                   stream=stream, verbose=verbose)
+                    else:
+                        renderer.line(f"Directory not found: {path}", "status.error")
+                elif cmd in ("/workspace", "/memory", "/log"):
+                    from entry.chat_management import dispatch
+                    chat_logs = (session._session_store.round_log_dir(session._state) if session.is_persisted
+                                 else Path(config.agent.log_dir))
+                    group = {"/workspace": workspace_commands, "/memory": memory_commands, "/log": log}[cmd]
+                    if cmd == "/memory" and arg == "log":
+                        activity = _memory_for_cli(ctx, str(repo_path)).store.read_activity()
+                        renderer.line(json.dumps(activity[-20:], ensure_ascii=False, indent=2))
+                    elif cmd == "/log" and arg.startswith("show "):
+                        filename = Path(arg[5:].strip().strip('"'))
+                        target = (chat_logs / filename).resolve()
+                        if target.is_file() and target.is_relative_to(chat_logs.resolve()):
+                            ctx.invoke(log_show, log_file=str(target))
+                        else:
+                            renderer.line("Select a file from /log list.", "status.warning")
+                    else:
+                        default = "list" if cmd == "/log" else "status"
+                        dispatch(ctx, group, arg or default, {"repo": str(repo_path), "log_dir": str(chat_logs)})
                 elif cmd == "/mcp" and arg:
                     from entry.chat_management import dispatch
                     if arg == "reload":
@@ -1696,6 +1726,8 @@ def chat(
                         "    /plan /skills /mcp /compact — inspect execution details\n"
                         "    /recovery /archive /cache — inspect recovery and durable records\n"
                         "    /skills list|inspect|add|update|remove|reload — manage project Skills\n"
+                        "    /init — inspect repository and create or update AGENTS.md\n"
+                        "    /workspace status|trust|revoke|open PATH; /memory status|show|search|log|approve|reject; /log list|show FILE\n"
                         "    /help   — show this help\n"
                         "  Anything else is sent to the agent.",
                         "text.secondary",
