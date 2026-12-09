@@ -67,3 +67,4 @@ Chat saves its compacted model view alongside the full conversation and checks i
 With the durable archive enabled, Chat can search earlier user messages with history_search and retrieve a matching source with archive_read.
 On Linux, simple local pip install commands use /usr/bin/bwrap to install into .forge-deps/site with the project source mounted read-only. If isolation is unavailable the install reports the missing capability.
 The same Bubblewrap binary is required for the local workspace Shell in normal approval modes. Docker uses its existing runtime. The built-in file and Git tools remain available without Bubblewrap.
+For pytest, prefer the test tool with path, args and cwd. Direct unittest and pytest invocations can supply diagnostic test evidence when the process exit and runner summary agree.

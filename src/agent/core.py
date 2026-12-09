@@ -1229,7 +1229,7 @@ class Agent:
                     ensure_content_baseline()
                 pre_test_state = (
                     self._get_repo_content_state(task.repo_path, excluded_paths=log_excluded)
-                    if tc.name in self._cfg.test_tool_names else None
+                    if tc.name in self._cfg.test_tool_names or tc.name == "shell" else None
                 )
                 tool_started = time.perf_counter()
                 tool_span = log.log_trace(
@@ -1433,7 +1433,7 @@ class Agent:
 
                 test_evidence_advanced = False
                 builtin_pytest = False
-                if tc.name in self._cfg.test_tool_names:
+                if tc.name in self._cfg.test_tool_names or (tc.name == "shell" and observation.test_outcome is not None):
                     test_attempted = True
                     last_test_passed = observation.is_success() and observation.test_outcome in (None, "passed")
                     last_test_error_type = observation.error_type

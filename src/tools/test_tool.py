@@ -76,9 +76,9 @@ class PytestTool(BaseTool):
     @property
     def description(self) -> str:
         return (
-            "Run pytest and return a structured summary of results. "
+            "Prefer this tool for pytest, including when shell python or pytest is unavailable. It runs the configured interpreter with python -m pytest. "
             "Shows which tests failed and their error messages. "
-            "Use path to run specific test files or directories."
+            "Set path to a file/directory, args to pytest options, and cwd to the project directory. Use shell for unittest or other runners."
         )
 
     @property

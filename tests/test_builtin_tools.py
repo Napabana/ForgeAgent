@@ -718,3 +718,13 @@ def test_find_files_prunes_and_preserves_path_order(tmp_path, monkeypatch):
     except OSError:
         return
     assert FindFilesTool(tmp_path).execute({"pattern": "linked_dir/**/*.py"}).output == "No files found."
+
+
+def test_only_completed_shell_test_invocations_supply_test_evidence():
+    from tools.shell_tool import shell_test_receipt
+    report = "Ran 2 tests in 0.010s\n\nOK\n"
+    assert shell_test_receipt("python3 -m unittest discover", 0, report, ".")["test_outcome"] == "passed"
+    assert shell_test_receipt("python3 -m unittest discover", 1, report, ".")["test_outcome"] == "failed"
+    assert shell_test_receipt("python3 -m unittest", 0, report.replace("2 tests", "0 tests"), ".")["test_outcome"] == "no_tests"
+    assert shell_test_receipt("python3 sample.py", 0, report, ".") == {}
+    assert shell_test_receipt("pytest --collect-only", 0, "2 passed in 0.01s", ".") == {}

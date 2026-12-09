@@ -31,3 +31,4 @@ Shell 的进程状态与工具成败分别记录。只要收到了正常退出�
 普通 Run 在任务开始记录内容基线，可信只读步骤可复用该状态。写入、Shell、测试、Hook 与持久化任务保留工作区检查。测试执行前后的内容指纹必须一致才能为最终版本作证，FINISH 再次核对当前内容。Trace 的 `workspace_checked` 标记每步是否执行了检查。
 
 定位文件时，`find_files` 在进入子目录前检查排除规则，凑齐前 50 项后结束遍历。`tests/test_builtin_tools.py` 的 `test_find_files_prunes_and_preserves_path_order` 同时检查返回顺序和跳过的目录。测试回执的版本边界由 `tests/test_agent_completion_guards.py` 中的 `test_successful_test_that_changes_workspace_is_stale` 覆盖。
+Shell test evidence requires an eligible direct invocation, completed process, runner count and exit status. The runner records the workspace fingerprint before testing; later edits invalidate the prior result for completion.

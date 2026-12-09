@@ -138,7 +138,7 @@ class ShellTool(BaseTool):
         return (
             "Execute a shell command and return its output (stdout + stderr combined). "
             "Timeout is 30s by default. Avoid long-running commands; "
-            "prefer targeted commands like 'grep' or 'pytest tests/foo.py'. "
+            "use the test tool for pytest and shell for other test runners. "
             "Do not use shell for mutating Git operations."
         )
 
@@ -241,6 +241,7 @@ class ShellTool(BaseTool):
 
     def _run(self, cmd: str, timeout: int, cwd: str | None) -> ToolResult:
         """通过 runtime 执行命令（本地或 Docker 沙箱）。"""
+        original_cmd = cmd
         install = self.is_project_install(cmd)
         if not self._full_access and (install or self.needs_workspace_shell(cmd)):
             binary = workspace_install.bubblewrap()
@@ -261,7 +262,8 @@ class ShellTool(BaseTool):
             return ToolResult(result.success, output,
                               None if result.success else f"Exit code: {result.returncode}",
                               None if result.success else ToolErrorType.TOOL_EXECUTION,
-                              process_state=state, exit_code=result.returncode)
+                              process_state=state, exit_code=result.returncode,
+                              **shell_test_receipt(original_cmd, result.returncode, result.output, cwd))
         if state == "timed_out":
             return ToolResult(False, output, result.stderr.strip(), ToolErrorType.TIMEOUT, process_state=state)
         if state == "not_started":
@@ -282,6 +284,33 @@ class ShellTool(BaseTool):
 # ---------------------------------------------------------------------------
 # 辅助函数（对外暴露供测试）
 # ---------------------------------------------------------------------------
+
+def shell_test_receipt(command, code, output, cwd):
+    match = re.fullmatch(r"(python3?|pytest)(?: -m (unittest|pytest))?((?: [A-Za-z0-9_./:=-]+)*)", command.strip())
+    if not match:
+        return {}
+    executable, module, args = match.groups()
+    runner = module or executable
+    if runner not in {"pytest", "unittest"}:
+        return {}
+    if runner == "unittest":
+        totals = re.findall(r"(?m)^Ran (\d+) tests? in [0-9.]+s$", output)
+        if len(totals) != 1:
+            return {}
+        count = int(totals[0])
+        passed = re.search(r"(?m)^OK(?: \(.*\))?\s*\Z", output) is not None
+    else:
+        # Collection, help and plugins have different semantics from running tests.
+        if any(word.startswith("-") and word not in {"-q", "-v", "-x"} for word in args.split()):
+            return {}
+        summaries = re.findall(r"(?m)^=*\s*((?:\d+ (?:passed|failed|skipped|errors?)(?:, )?)+) in [0-9.]+s\s*=*\s*\Z", output)
+        if not summaries:
+            return {}
+        count = sum(int(n) for n in re.findall(r"(\d+) (?:passed|failed|errors?)", summaries[0]))
+        passed = "passed" in summaries[0]
+    outcome = "no_tests" if count == 0 else "passed" if code == 0 and passed else "failed"
+    return {"test_outcome": outcome, "diagnostics": (f"runner={runner} executable={executable} cwd={cwd} exit={code} tests={count}",)}
+
 
 def matches_deny_pattern(cmd, pattern):
     if pattern not in {"sudo", "shutdown", "reboot"}:
