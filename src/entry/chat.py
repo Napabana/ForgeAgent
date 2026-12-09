@@ -211,6 +211,10 @@ class ChatSession:
         # 把用户输入追加到共享 history
         if not resume:
             self._shared_history.add(LLMMessage(role="user", content=user_input))
+            if self._state and not self._state.rounds and not self._state.title and self._session_store:
+                from entry.session_title import start_title
+                start_title(self._session_store.state_path(self._state).with_name("title.json"),
+                            user_input, self.runner.backend)
 
         # 构建这轮的 Task（repo_path 固定，description 用用户输入）
         task = Task(
@@ -618,7 +622,7 @@ class ChatSession:
             self.ui.line("  Session  : ephemeral (--no-session)")
             return
         self.ui.line(f"  Session  : {self._state.session_id}")
-        self.ui.line(f"  Title    : {self._state.title or '-'}")
+        self.ui.line(f"  Title    : {self._session_store.display_title(self._state)}")
         self.ui.line(f"  State    : {self.session_path}")
         self.ui.line(f"  Rounds   : {self.round_count}")
         if self._state.forked_from_session_id:

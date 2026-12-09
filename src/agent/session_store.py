@@ -186,9 +186,17 @@ class JsonChatSessionStore:
             last_run = state.rounds[-1].started_at if state.rounds else ""
             if state.pending_round:
                 last_run = state.pending_round.started_at
-            rows.append((last_run or state.created_at, state.session_id, state.title or "-",
+            rows.append((last_run or state.created_at, state.session_id, self.display_title(state),
                          state.repo_path, last_run or "-"))
         return sorted(rows, reverse=True)
+
+    def display_title(self, state):
+        if state.title:
+            return state.title
+        try:
+            return json.loads(self.state_path(state).with_name("title.json").read_text(encoding="utf-8"))["title"]
+        except (OSError, ValueError, KeyError):
+            return " ".join(state.rounds[0].user_input.split())[:64] if state.rounds else "-"
 
     def latest_for_repo(self, repo_path: str | Path) -> ChatSessionState | None:
         repo_dir = self.root / repo_key_for_path(repo_path)
