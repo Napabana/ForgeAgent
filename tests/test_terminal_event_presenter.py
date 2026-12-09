@@ -41,3 +41,12 @@ def test_tool_output_preview_duration_and_verbose(capsys):
         assert ("Error: failure" in text) == (status != "success")
         assert "more lines" in text
         assert "third" in present(event, UIConfig(), verbose=True).detail
+
+
+def test_chat_collapses_unchanged_discovery_across_rounds(capsys):
+    ui = TerminalUI(chat=True)
+    for names in (["read"], ["read"], ["search"]):
+        ui.reset()
+        ui(Event(E.MCP_SERVER_CAPABILITIES, "run", {"server_id": "docs", "tool_count": 1, "tool_names": names}))
+    assert capsys.readouterr().out.count("MCP capabilities") == 2
+    assert not ui.mcp_calls

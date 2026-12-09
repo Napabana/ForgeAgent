@@ -41,3 +41,4 @@ docker image inspect ghcr.io/github/github-mcp-server --format '{{index .RepoDig
 
 追踪一次发现请求可从 `src/mcp_integration/manager.py` 的服务过滤进入 `src/mcp_integration/registry.py` 的任务内加载。回归用例在 `tests/test_mcp_integration.py` 中分别核对白名单对发现和调用的限制，以及搜索前后模型请求中可见的工具。
 A workspace-scoped file tool may inspect or edit project Skill sources. Runtime loading remains on demand; the loaded text stays in the existing round. The next discovery sees the edited source. Document trust grants neither MCP nor hook execution.
+Chat suppresses identical capability snapshots across rounds. Verbose output and the per-run trace retain discovery events. Reload establishes the new configuration before replacing the active manager and its registered tools.

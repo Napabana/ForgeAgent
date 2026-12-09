@@ -70,3 +70,4 @@ The same Bubblewrap binary is required for the local workspace Shell in normal a
 For pytest, prefer the test tool with path, args and cwd. Direct unittest and pytest invocations can supply diagnostic test evidence when the process exit and runner summary agree.
 Interactive Chat asks once for project document trust before the first prompt. Type trust to enable project guidance and on-demand Skill discovery. Use /skills list, inspect, update or reload while staying in Chat.
 Worker assignments specify a question, bounded search scope, evidence and stopping condition. Each worker can spend up to one fifth of the effective context window, within the available shared allowance.
+Use /mcp in Chat to distinguish configured servers, discovered and exposed tools, and actual tool executions. /mcp list, inspect, test, add, enable, disable, remove and reload manage connections between rounds.

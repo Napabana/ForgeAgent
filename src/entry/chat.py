@@ -463,7 +463,12 @@ class ChatSession:
         elif command == "/mcp":
             ui.panel("MCP", {"Enabled": self.config.mcp.enabled,
                      "Configured servers": ", ".join(server.id for server in self.config.mcp.servers) or "none",
-                     "Discovered tools": ", ".join(sorted(ui.mcp_tools)) or "none"})
+                     "Connected": ", ".join(sorted(ui.mcp_snapshots)) or "none",
+                     "Discovered tools": ", ".join(f"{server}/{name}" for server, info in ui.mcp_snapshots.items()
+                                                  for name in info.get("tool_names", [])) or "none",
+                     "Exposed tools": ", ".join(s.name for s in self.runner.registry.get_schemas()
+                                                if s.name.startswith("mcp")) or "none",
+                     "Tool executions": dict(ui.mcp_calls) or "none"})
         elif command == "/compact":
             ui.panel("CONTEXT COMPACTION", {"Mode": self.config.context.compaction_mode,
                      **ui.details.get("compact", {"Checkpoint": "No compact event recorded for this round."})})
@@ -515,6 +520,8 @@ class ChatSession:
         self.usage = SessionUsage()
         self.total_steps = 0
         self.round_count = 0
+        self.ui.mcp_snapshots.clear()
+        self.ui.mcp_calls.clear()
         self.ui.reset()
         self.last_patch = None
         self.recovery_warning = None
@@ -534,6 +541,8 @@ class ChatSession:
 
             raise ChatSessionError("session persistence is disabled")
         self._restore_session(session_id)
+        self.ui.mcp_snapshots.clear()
+        self.ui.mcp_calls.clear()
         self.ui.reset()
         self.last_patch = None
         self.agent.invalidate_repo_map_cache(self.repo_path)

@@ -78,6 +78,8 @@ class TerminalUI:
         self.show_reasoning = show_reasoning
         self.lock = RLock()
         self.live = None
+        self.mcp_snapshots = {}
+        self.mcp_calls = Counter()
         self.reset()
 
     def reset(self):
@@ -266,6 +268,16 @@ class TerminalUI:
             return
         self.seen.add(event.event_id)
         kind, payload = event.event_type, event.payload
+        if kind == E.MCP_SERVER_CAPABILITIES and self.chat:
+            server = payload.get("server_id")
+            current = dict(payload)
+            if self.mcp_snapshots.get(server) == current and not self.verbose:
+                return
+            self.mcp_snapshots[server] = current
+        if kind in (E.TOOL_EXECUTION_FINISHED, E.TOOL_EXECUTION_FAILED):
+            tool = payload.get("tool_name", "")
+            if tool.startswith("mcp__"):
+                self.mcp_calls[tool] += 1
         if kind == E.LLM_CALL_STARTED:
             self._flush()
             self.streamed_answer.clear()

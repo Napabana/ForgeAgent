@@ -613,7 +613,27 @@ class ExecutionRunner:
                 EventType.MCP_SERVER_CAPABILITIES,
                 0,
                 **dataclasses.asdict(snapshot),
+                tool_names=sorted(tool.remote_name for tool in self._mcp_manager.tools if tool.server_id == snapshot.server_id),
             )
+
+    def reload_mcp(self, config):
+        from mcp_integration.registry import MCPSearchTool
+        from tools.base import ToolRegistry
+        staging = ToolRegistry()
+        new_manager = attach_mcp_tools(staging, config)
+        old_manager = self._mcp_manager
+        for schema in self.registry.get_schemas():
+            if schema.name.startswith("mcp__") or schema.name == "mcp_search":
+                self.registry.unregister(schema.name)
+        for schema in staging.get_schemas():
+            tool = staging.get_tool(schema.name)
+            if isinstance(tool, MCPSearchTool):
+                tool.registry = self.registry
+            self.registry.register(tool)
+        self._mcp_manager = new_manager
+        self.mcp_config = config
+        if old_manager:
+            old_manager.close()
 
     def _ensure_direct_mcp(self) -> None:
         if self._mcp_manager is None and self.mcp_config is not None and self.mcp_config.enabled:

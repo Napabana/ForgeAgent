@@ -1599,6 +1599,20 @@ def chat(
                         for event in renderer.recoveries:
                             renderer.line(event, "action.recovery")
                     session.show_runtime(cmd, arg or None)
+                elif cmd == "/mcp" and arg:
+                    from entry.chat_management import dispatch
+                    if arg == "reload":
+                        try:
+                            settings = _load_cli_config(ctx).mcp
+                            session.runner.reload_mcp(settings)
+                            config.mcp = settings
+                            renderer.mcp_snapshots.clear()
+                            renderer.line("MCP configuration reloaded.", "status.success")
+                        except Exception as exc:
+                            renderer.line(f"MCP reload failed: {type(exc).__name__}", "status.error")
+                    else:
+                        dispatch(ctx, mcp_commands, arg, {})
+                        renderer.line("Use /mcp reload to apply saved changes.", "text.secondary")
                 elif cmd == "/skills" and arg:
                     from entry.chat_management import dispatch
                     if arg == "reload":
