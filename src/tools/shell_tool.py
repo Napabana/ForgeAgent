@@ -21,6 +21,7 @@ import shlex
 import subprocess
 from typing import Any, Callable
 
+from tools import workspace_install
 from tools.base import BaseTool, ToolErrorType, ToolResult
 from tools.runtime import LocalRuntime, Runtime
 
@@ -117,10 +118,12 @@ class ShellTool(BaseTool):
         default_cwd: str | None = None,
         allow_git_mutation: bool = True,
         full_access: bool = False,
+        workspace_shell: bool = False,
     ) -> None:
         self._confirm_callback = confirm_callback
         self._runtime = runtime or LocalRuntime()
         self._allow_git_mutation = bool(allow_git_mutation)
+        self._workspace_shell = workspace_shell
         self._full_access = full_access
         # default_cwd：LLM 未在 params 里显式传 cwd 时的默认工作目录。
         # 隔离运行时由编排器传入工作树目录。
@@ -164,6 +167,18 @@ class ShellTool(BaseTool):
             },
             "required": ["cmd"],
         }
+
+    def is_project_install(self, command):
+        return (type(self._runtime) is LocalRuntime and bool(self._default_cwd)
+                and workspace_install.pip_arguments(command) is not None)
+
+    def needs_workspace_shell(self, cmd):
+        return (self._workspace_shell and type(self._runtime) is LocalRuntime
+                and bool(self._default_cwd))
+
+    def is_simple_workspace_write(self, cmd):
+        return self.needs_workspace_shell(cmd) and bool(re.fullmatch(
+            r"(?:mkdir(?: -p)?|touch|cp) [A-Za-z0-9_./-]+(?: [A-Za-z0-9_./-]+)*", cmd))
 
     def execute(self, params: dict[str, Any]) -> ToolResult:
         cmd: str = params.get("cmd", "").strip()
@@ -226,6 +241,19 @@ class ShellTool(BaseTool):
 
     def _run(self, cmd: str, timeout: int, cwd: str | None) -> ToolResult:
         """通过 runtime 执行命令（本地或 Docker 沙箱）。"""
+        install = self.is_project_install(cmd)
+        if not self._full_access and (install or self.needs_workspace_shell(cmd)):
+            binary = workspace_install.bubblewrap()
+            if not binary:
+                return ToolResult(False, "", "Workspace shell requires /usr/bin/bwrap on Linux",
+                                  ToolErrorType.PERMISSION_DENIED)
+            command = (["/usr/bin/python3", "-m", "pip", "install", *workspace_install.pip_arguments(cmd)]
+                       if install else ["/bin/sh", "-c", cmd])
+            try:
+                cmd = workspace_install.workspace_command(binary, self._default_cwd, cwd, command, install=install)
+                cwd = self._default_cwd
+            except (OSError, ValueError) as exc:
+                return ToolResult(False, "", str(exc), ToolErrorType.PERMISSION_DENIED)
         result = self._runtime.exec(cmd, cwd=cwd, timeout=timeout)
         output = _truncate(result.output, MAX_OUTPUT_CHARS)
         state = getattr(result, "process_state", None)
@@ -254,6 +282,28 @@ class ShellTool(BaseTool):
 # ---------------------------------------------------------------------------
 # 辅助函数（对外暴露供测试）
 # ---------------------------------------------------------------------------
+
+def matches_deny_pattern(cmd, pattern):
+    if pattern not in {"sudo", "shutdown", "reboot"}:
+        return pattern.lower() in cmd.lower()
+    # For simple stages only the executable carries this meaning. Preserve conservative
+    # handling of command substitutions, wrappers and other general shell expressions.
+    chains = _simple_shell_chains(cmd)
+    if chains:
+        try:
+            for stages in chains:
+                for stage in stages:
+                    argv = shlex.split(stage)
+                    if not argv:
+                        continue
+                    head = argv[0].rsplit("/", 1)[-1]
+                    if head == pattern or (head not in {"rg", "grep", "cat", "ls", "head", "tail", "echo", "printf"}
+                                           and re.search(r"\b" + pattern + r"\b", stage)):
+                        return True
+        except ValueError:
+            pass
+    return bool(re.search(r"(?<![\w-])" + re.escape(pattern) + r"(?![\w-])", cmd)) if not chains else False
+
 
 def _check_blocked(cmd: str) -> str | None:
     """返回匹配到的黑名单 pattern，没有匹配返回 None。"""

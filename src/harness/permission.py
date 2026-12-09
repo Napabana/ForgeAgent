@@ -14,7 +14,7 @@ from typing import Any
 from tools.shell_tool import (
     _BLOCKED_PATTERNS,
     _CONFIRM_KEYWORDS,
-    _is_repository_readonly,
+    _is_repository_readonly, matches_deny_pattern,
 )
 from tools.base import ToolEffect, ToolRegistry
 
@@ -209,8 +209,12 @@ class PermissionManager:
         if self.profile == "unattended" and command.strip().split(" ", 1)[0] in {"env", "printenv"}:
             return _deny("unattended: environment inspection is not authorized")
         for pattern in self.deny_patterns:
-            if pattern.lower() in cmd_lower:
+            if matches_deny_pattern(command, pattern):
                 return _deny(f"'{pattern}' is on the deny list")
+        tool = self.registry.get_tool("shell") if self.registry is not None else None
+        from tools.shell_tool import ShellTool
+        if self.profile == "interactive" and isinstance(tool, ShellTool) and (tool.is_project_install(command) or tool.is_simple_workspace_write(command)):
+            return ALLOW
         if _is_repository_readonly(command):
             return ALLOW
         # Trusted interactive development may run a plain test command. The safe

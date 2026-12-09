@@ -29,3 +29,4 @@
 [Agent 与工具执行](../../docs/design/agent-tools.md)
 
 `find_files` 在遍历时跳过排除目录和内部 Skill 目录，按路径组件顺序返回前 50 个匹配项。
+Linux local workspace commands use [workspace_install.py](workspace_install.py) to construct Bubblewrap mounts. The normal workspace shell requires /usr/bin/bwrap; Docker uses its own runtime.

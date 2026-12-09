@@ -19,3 +19,7 @@
 ## 使用边界
 
 Git worktree 隔离文件视图，Docker 提供进程与网络边界。需要可重建身份的验收合同才能续接，工具注册表变化时会触发恢复校验。
+
+Local project pip installs run in a separate mount namespace. The package process sees system libraries and read-only project source, a private temporary filesystem, and a writable .forge-deps directory. Other shell commands retain their approval policy.
+
+Interactive workspace Shell uses a writable project mount for approved scripts and simple file operations. Direct deletion requires confirmation in ask mode. Full access explicitly opts out.

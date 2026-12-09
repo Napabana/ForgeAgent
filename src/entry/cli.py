@@ -113,6 +113,7 @@ def _build_registry(
             default_cwd=process_cwd,
             allow_git_mutation=allow_git_mutation,
             full_access=full_access,
+            workspace_shell=bool(fs_workspace),
         ))
         .register(FileReadTool(workspace=fs_workspace))
         .register(FileViewTool(workspace=fs_workspace))
