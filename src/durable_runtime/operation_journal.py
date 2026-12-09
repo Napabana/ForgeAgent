@@ -62,6 +62,12 @@ class ToolOperation:
                         saved["error_type"] = ToolErrorType(saved["error_type"])
                     saved["diagnostics"] = tuple(saved["diagnostics"])
                     result = ToolResult(**saved)
+                elif row["state"] == "verified_applied":
+                    result = ToolResult(True, "Recovery verified the recorded file postcondition. The tool was not repeated.")
+                elif row["state"] == "retained_partial":
+                    result = ToolResult(False, "", "The user retained the current workspace after interruption. "
+                                        "Inspect it with read-only tools and complete only the remaining work. "
+                                        "This operation was not repeated.")
                 elif row["state"] == "intent_committed":
                     result = None
                 elif row["state"] == "outcome_unknown" and (

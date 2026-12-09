@@ -206,7 +206,10 @@ class Task:
     chat_round: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        if self.chat_round is None:
+            result.pop("chat_round")
+        return result
 
     def __repr__(self) -> str:
         return f"Task(id={self.task_id!r}, desc={self.description[:60]!r})"

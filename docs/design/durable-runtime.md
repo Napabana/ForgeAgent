@@ -51,3 +51,5 @@ Durable Runtime Store 是按项目划分的 SQLite WAL 数据库。Scope Owner �
 Chat 的中断轮次按原审批配置和工具列表校验。重启后 Chat 从 `ask` 开始。原轮次使用 `auto` 或 `full` 时，先用 `/approval` 选择对应模式，再执行 `/resume`。
 
 Windows 下可将 `durable_runtime.root` 指向 NTFS 卷上的私有目录，使运行时数据库和归档能应用用户级 ACL。exFAT 卷无法提供这一访问控制。
+Chat recovery locates the interrupted run in the current session and verifies native file hashes before a decision. An unknown Shell effect stays unresolved until the user elects to retain current files. The resumed model then receives a partial-effect observation and can verify or complete the remaining work. Decisions and evidence are journaled; repeat resume does not repeat the original command. Existing Git fingerprints and SQLite checkpoints do not contain full workspace file preimages, so full-task filesystem rollback is unavailable.
+Use /recovery assess for a model recommendation based on the local read-only observations. The assessor receives no tool schemas. Only the runtime or an explicit Chat decision can resolve an operation.

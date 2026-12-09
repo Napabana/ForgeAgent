@@ -1503,6 +1503,11 @@ def chat(
             runtime.cleanup()
         raise click.ClickException(str(exc)) from exc
 
+    def retain():
+        return click.prompt("The original effect is uncertain. If its process has stopped, type keep to "
+                            "retain current files and let the agent work from them. Press Enter to pause",
+                            default="", show_default=False).strip().lower() == "keep"
+
     def footer():
         items = [f"Approval: {session.approval_mode}"]
         if config.ui.show_model_metadata:
@@ -1522,6 +1527,8 @@ def chat(
     if prompt_session is None:
         heading.append(f"Approval: {session.approval_mode}")
     renderer.line(" · ".join(heading), "app.title")
+    if (continued_existing or resume_session) and session._recoverable_round():
+        renderer.line("Interrupted run found. /recovery assess checks its effects; /resume continues it.", "status.warning")
     if getattr(session, "recovery_warning", None):
         renderer.line(session.recovery_warning, "status.warning")
 
@@ -1544,6 +1551,8 @@ def chat(
                 continue
 
             # 内置命令
+            if user_input.lower() in {"继续", "恢复", "resume", "continue"} and session._recoverable_round():
+                user_input = "/resume"
             if user_input == "/init":
                 user_input = ("Inspect this repository and its existing AGENTS.md before editing. Create or update "
                               "AGENTS.md with verified development commands and local conventions. Preserve existing "
@@ -1569,8 +1578,9 @@ def chat(
                 elif cmd == "/resume":
                     if not arg:
                         try:
-                            with renderer.activity("Checking workspace"):
-                                session.run_round("", resume=True)
+                            if session.check_pending(retain):
+                                with renderer.activity("Checking workspace"):
+                                    session.run_round("", resume=True)
                         except (RuntimeError, ValueError) as exc:
                             renderer.line(f"  Cannot resume round: {exc}", "status.error")
                     else:
@@ -1602,7 +1612,13 @@ def chat(
                             renderer.line("No recovery events recorded for this round.")
                         for event in renderer.recoveries:
                             renderer.line(event, "action.recovery")
-                    session.show_runtime(cmd, arg or None)
+                    if cmd == "/recovery":
+                        try:
+                            session.check_pending(assess=arg == "assess")
+                        except (RuntimeError, ValueError, OSError) as exc:
+                            renderer.line(str(exc), "status.error")
+                    else:
+                        session.show_runtime(cmd, arg or None)
                 elif cmd == "/workspace" and arg.startswith("open "):
                     path = (repo_path / arg[5:].strip().strip('"')).resolve()
                     if path.is_dir():
@@ -1739,6 +1755,9 @@ def chat(
             # 运行一轮 agent
 
             try:
+                if isinstance(session, ChatSession) and getattr(session, "has_pending_effects", lambda: False)():
+                    if not session.check_pending(retain):
+                        continue
                 with renderer.activity("Checking workspace"):
                     session.run_round(user_input)
             except KeyboardInterrupt:

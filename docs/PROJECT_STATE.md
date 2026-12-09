@@ -22,3 +22,4 @@ Forge Agent 提供命令行和评测入口。CLI 支持单次运行、交互 Cha
 | 按需 MCP 工具通过搜索加入当前任务的可用工具 | `src/mcp_integration/registry.py` |
 
 [阶段性验证记录](development/README.md) · [源码索引](design/source-index.md)
+Chat management and recovery now share the same project and session scope as the CLI. See the context, extensions, project-memory, workers and durable-runtime design topics for the 1209 changes.

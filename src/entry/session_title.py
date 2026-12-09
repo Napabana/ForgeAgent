@@ -38,7 +38,7 @@ def start_title(path, first_prompt, backend):
                 title = fallback
             _atomic_private_text(path, json.dumps({"title": title, "usage": asdict(reply.usage)},
                                                   ensure_ascii=False))
-        except Exception:
+        except (Exception, KeyboardInterrupt):
             # The persisted first-line title survives unavailable providers and shutdown.
             return
 

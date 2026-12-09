@@ -487,3 +487,67 @@ def test_pause_is_acknowledged_between_steps_and_resumes(tmp_path):
         assert store._conn.execute("SELECT status FROM runs").fetchone()[0] == "paused"
     finished = runner.run(RunRequest(task, run_id="pausable", resume=True))
     assert finished.is_success() and finished.steps_taken == 2
+
+
+def test_chat_keeps_partial_effect_and_continues_without_replaying_it(tmp_path):
+    from durable_runtime.chat_recovery import inspect_pending, pending_run, reconcile
+    from project_memory.identity import ProjectIdentityResolver
+    identity = ProjectIdentityResolver.resolve(tmp_path)
+    params = {"cmd": "echo started >> probe"}
+    with DurableRuntimeStore(identity, tmp_path) as store:
+        run = DurableRun(store, "original", "chat")
+        run.create(Task("resume", str(tmp_path)), "chat", session_id="chat")
+        op = ToolOperation(run, "call", 1, None)
+        op.prepare("shell", params, read_only=False, decision=None)
+        op.start()
+        (tmp_path / "probe").write_text("started\n")
+        with run.transaction() as db:
+            db.execute("UPDATE operations SET state='outcome_unknown' WHERE operation_id=?", (op.operation_id,))
+            db.execute("UPDATE runs SET status='reconciliation_required' WHERE run_id='original'")
+    with DurableRuntimeStore(identity, tmp_path) as store:
+        assert pending_run(store, "chat")["run_id"] == "original"
+        report = inspect_pending(store, "chat", "original", tmp_path)
+        assert report[0]["evidence"]["redirect_targets"][0]["size"] == 8
+        with pytest.raises(StoreFormatError, match="decision"):
+            reconcile(store, "chat", "original", tmp_path, report)
+    (tmp_path / "probe").unlink()
+    with DurableRuntimeStore(identity, tmp_path) as store:
+        with pytest.raises(StoreFormatError, match="changed"):
+            reconcile(store, "chat", "original", tmp_path, report, retain=True)
+    with DurableRuntimeStore(identity, tmp_path) as store:
+        report = inspect_pending(store, "chat", "original", tmp_path)
+        reconcile(store, "chat", "original", tmp_path, report, retain=True)
+    with DurableRuntimeStore(identity, tmp_path) as store:
+        run = DurableRun(store, "original", "chat")
+        receipt = ToolOperation(run, "call", 1, None).prepare("shell", params, read_only=False, decision=None)
+        assert not receipt.success and "remaining work" in receipt.error
+        assert not (tmp_path / "probe").exists()
+        assert ToolOperation(run, "next", 2, None).prepare("file_edit", {}, read_only=False, decision=None) is None
+
+
+def test_chat_recognizes_applied_file_write_after_crash(tmp_path):
+    from durable_runtime.chat_recovery import inspect_pending, reconcile
+    from durable_runtime.reconcilers import file_postcondition
+    from project_memory.identity import ProjectIdentityResolver
+    from tools.file_tool import FileWriteTool
+    identity = ProjectIdentityResolver.resolve(tmp_path)
+    params = {"path": "result.txt", "content": "done"}
+    with DurableRuntimeStore(identity, tmp_path / "store") as store:
+        run = DurableRun(store, "r", "s")
+        run.create(Task("write", str(tmp_path)), "chat", session_id="s")
+        op = ToolOperation(run, "call", 1, None)
+        tool = FileWriteTool(tmp_path)
+        op.prepare("file_write", params, read_only=False, decision=None, expected=file_postcondition(tool, params))
+        op.start()
+        assert tool.execute(params).success
+        with run.transaction() as db:
+            db.execute("UPDATE operations SET state='outcome_unknown'")
+            db.execute("UPDATE runs SET status='reconciliation_required'")
+    with DurableRuntimeStore(identity, tmp_path / "store") as store:
+        preview = inspect_pending(store, "s", "r", tmp_path)
+        assert preview[0]["finding"] == "applied"
+        reconcile(store, "s", "r", tmp_path, preview)
+    with DurableRuntimeStore(identity, tmp_path / "store") as store:
+        run = DurableRun(store, "r", "s")
+        receipt = ToolOperation(run, "call", 1, None).prepare("file_write", params, read_only=False, decision=None)
+        assert receipt.success and "not repeated" in receipt.output
