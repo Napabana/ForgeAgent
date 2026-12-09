@@ -39,6 +39,9 @@ flowchart TD
 
 在仓库根目录执行，使用 `forgeAgent init` 选择模型并配置凭据。
 
+使用 `forgeAgent config get durable_runtime.enabled` 查询运行设置，
+`forgeAgent config set durable_runtime.enabled true` 修改下一次启动使用的配置。
+
 ```bash
 python -m pip install -e ".[dev]"
 forgeAgent init

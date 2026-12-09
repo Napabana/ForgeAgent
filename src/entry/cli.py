@@ -757,6 +757,30 @@ def memory_reject(ctx: click.Context, candidate_id: str, repo: str) -> None:
     click.echo(f"Rejected {candidate_id}")
 
 
+@config_commands.command("get")
+@click.argument("key")
+@click.pass_context
+def config_get(ctx, key):
+    """Read a supported setting from the effective configuration."""
+    from entry.config_edit import setting_parts
+
+    section, field = setting_parts(key)
+    click.echo(json.dumps(getattr(getattr(_load_cli_config(ctx), section), field)))
+
+
+@config_commands.command("set")
+@click.argument("key")
+@click.argument("value")
+@click.pass_context
+def config_set(ctx, key, value):
+    """Persist a supported setting for subsequent Forge processes."""
+    from entry.config_edit import write_setting
+
+    path = _user_config_path(ctx)
+    write_setting(path, key, value)
+    click.echo(f"Saved {key} in {path}. Restart running chats to apply.")
+
+
 @config_commands.command("show")
 @click.option("--provider", default=None)
 @click.option("--protocol", default=None)

@@ -414,6 +414,7 @@
         "src/llm/openai_compat.py",
         "src/llm/openai_responses.py",
         "src/entry/onboarding.py",
+        "src/entry/config_edit.py",
         "src/entry/chat_input.py",
         "src/entry/resource_commands.py",
         "src/evals/long_horizon/*.py",

@@ -1,5 +1,13 @@
 # 命令查阅
 
+用 `forgeAgent config get durable_runtime.enabled` 查询有效值，用
+`forgeAgent config set durable_runtime.enabled true` 写入用户 YAML。
+布尔值使用小写 true/false。全局 `--config PATH` 可选择其他文件。
+已运行的 Chat 需重新启动。可设置的键还包括 `agent.skills_enabled`、
+`agent.context_budget_cap`、`agent.context_safety_margin_tokens`、
+`context.compaction_threshold`、`context.compaction_target_ratio` 和
+`context.compaction_keep_recent_tokens`。
+
 | 查阅目标 | 命令或入口 |
 | --- | --- |
 | CLI 命令与参数 | `forgeAgent --help` 和 `forgeAgent COMMAND --help` |

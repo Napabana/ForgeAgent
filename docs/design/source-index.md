@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `src/agent/` | 将任务编排为模型调用、工具观察和独立验收，分配 Worker 预算并交付结果。 | [Agent 执行](execution.md) · [Worker](workers.md) |
 | `src/config/` | 将运行配置、模型档案、预算和系统凭据引用加载为类型化对象。 | [配置与凭据](configuration.md) |
+| `src/entry/config_edit.py` | 校验并持久化 CLI 设置。 | [配置与凭据](configuration.md) |
 | `src/context/` | 维护完整历史、模型视图、上下文预算、RepoMap 与其仓库状态，以及归档来源。 | [上下文与仓库导航](context.md) |
 | `src/durable_runtime/` | 管理 SQLite、Scope Owner、检查点、工具日志和未知副作用核对。 | [持久化运行时](durable-runtime.md) |
 | `src/entry/` | 将终端命令、Chat 会话和 GitHub Issue 转成 Runner 可执行任务，并维护 Chat 进程的审批选择。 | [命令行任务执行](execution.md) · [终端 UI 与事件展示](terminal-ui.md) |

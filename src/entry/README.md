@@ -10,6 +10,8 @@ Chat 中的 `/approval` 显示和切换本进程的审批模式。共享执行�
 
 ## 从哪里读代码
 
+配置标量读写由 `cli.py` 注册，`config_edit.py` 在锁内校验完整 YAML 并原子落盘。
+
 - [`cli.py`](cli.py)
 - [ui/terminal.py](ui/terminal.py) · 事件、流、审批暂停和摘要共用的 Rich Console
 - [ui/presenter.py](ui/presenter.py) · 事件展示与工具预览
