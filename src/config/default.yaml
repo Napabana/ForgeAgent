@@ -9,7 +9,7 @@ agent:
   planning_mode: 'off'
   recovery_mode: 'off'
   recovery_max_attempts: 4
-  skills_enabled: false
+  skills_enabled: true
   skills_global_dir: ~/.forge-agent/skills
   skills_max_loaded: 3
   skills_max_chars: 12000

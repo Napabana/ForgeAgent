@@ -40,3 +40,4 @@ docker image inspect ghcr.io/github/github-mcp-server --format '{{index .RepoDig
 每个 Server 可指定 `allowed_tools: [issue_read, pull_request_read]`，使用远端原名。省略时公开发现的全部工具，空列表公开零项。添加 `on_demand: true` 后，Forge 仍在启动时发现工具，模型通过 `mcp_search` 按名称或描述检索，每次至多加载五个工具。匹配项从下一次模型请求起可用，作用域持续到本次 Run 结束；调用仍经过常规校验、审批和 Hook。
 
 追踪一次发现请求可从 `src/mcp_integration/manager.py` 的服务过滤进入 `src/mcp_integration/registry.py` 的任务内加载。回归用例在 `tests/test_mcp_integration.py` 中分别核对白名单对发现和调用的限制，以及搜索前后模型请求中可见的工具。
+A workspace-scoped file tool may inspect or edit project Skill sources. Runtime loading remains on demand; the loaded text stays in the existing round. The next discovery sees the edited source. Document trust grants neither MCP nor hook execution.

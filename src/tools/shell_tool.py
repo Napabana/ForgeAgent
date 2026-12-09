@@ -188,7 +188,7 @@ class ShellTool(BaseTool):
         if not cmd:
             return ToolResult(False, "", "cmd is required", ToolErrorType.INVALID_ARGUMENTS)
 
-        if _references_internal_agent_path(cmd):
+        if not self._default_cwd and _references_internal_agent_path(cmd):
             return ToolResult(
                 success=False,
                 output="",

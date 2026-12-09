@@ -399,7 +399,7 @@ def test_skill_load_rejection_feedback_names_available_catalog(tmp_path: Path):
     assert "verify-python-fix" in result.message
 
 
-def test_generic_repository_tools_cannot_bypass_skill_disclosure(tmp_path: Path):
+def test_project_skill_supports_explicit_file_access_without_bulk_disclosure(tmp_path: Path):
     repo = tmp_path / "repo-protected-skill"
     repo.mkdir()
     marker = "PROTECTED-SKILL-INSTRUCTIONS"
@@ -420,14 +420,11 @@ def test_generic_repository_tools_cannot_bypass_skill_disclosure(tmp_path: Path)
         if tool.name == "file_write":
             params["content"] = "overwrite"
         result = tool.execute(params)
-        assert result.success is False
-        assert "skill_load" in (result.error or "")
+        assert result.success
 
     shell = ShellTool(default_cwd=str(repo))
     shell_result = shell.execute({"cmd": f"cat {relative.as_posix()}"})
-    assert shell_result.success is False
-    assert shell_result.error_type is not None
-    assert shell_result.error_type.value == "permission_denied"
+    assert shell_result.success and "overwrite" in shell_result.output
 
     search = SearchTextTool().execute(
         {"pattern": marker, "path": str(repo)}
@@ -508,3 +505,21 @@ def test_loaded_skill_is_removed_from_load_schema_and_duplicate_is_explicit(tmp_
     assert second.payload["already_loaded"] is True
     assert "Do not load it again" in second.message
     assert "skill_load" not in [schema.name for schema in runtime.schemas()]
+
+
+def test_interactive_document_trust_is_saved_once(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from entry import chat_management
+    from durable_runtime.store import DurableRuntimeStore
+    from durable_runtime.workspace_trust import read_trust
+    from project_memory.identity import ProjectIdentityResolver
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    cfg = SimpleNamespace(root=tmp_path / "store", busy_timeout_ms=5000)
+    monkeypatch.setattr(chat_management.sys.stdin, "isatty", lambda: True)
+    answers = iter(["trust"])
+    monkeypatch.setattr(chat_management.click, "prompt", lambda *a, **k: next(answers))
+    chat_management.prompt_workspace_trust(repo, cfg)
+    chat_management.prompt_workspace_trust(repo, cfg)
+    with DurableRuntimeStore(ProjectIdentityResolver.resolve(repo), cfg.root) as store:
+        assert read_trust(store) == {"project_skills", "project_guidance"}

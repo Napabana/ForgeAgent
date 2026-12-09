@@ -18,15 +18,19 @@ def read_trust(store) -> set[str]:
 
 
 def change_trust(store, scope: str, *, grant: bool) -> set[str]:
-    if scope not in TRUST_SCOPES:
+    return change_scopes(store, {scope}, grant=grant)
+
+
+def change_scopes(store, requested, *, grant):
+    if not requested or not set(requested).issubset(TRUST_SCOPES):
         raise ValueError("unknown Workspace Trust scope")
     owner = store.claim("workspace-trust")
     with store.transaction(owner, owner.revision) as db:
         scopes = read_trust(store)
         if grant:
-            scopes.add(scope)
+            scopes.update(requested)
         else:
-            scopes.discard(scope)
+            scopes.difference_update(requested)
         now = time.time()
         db.execute(
             """INSERT INTO workspace_trust VALUES (?, ?, ?, 1, ?, ?)

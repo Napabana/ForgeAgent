@@ -116,7 +116,7 @@ class TestParseConfig:
 
     def test_skills_config_defaults_and_validation(self):
         config = _parse({})
-        assert config.agent.skills_enabled is False
+        assert config.agent.skills_enabled is True
         assert config.agent.skills_global_dir == "~/.forge-agent/skills"
         assert config.agent.skills_max_loaded == 3
 

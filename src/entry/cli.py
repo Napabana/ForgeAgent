@@ -1439,6 +1439,9 @@ def chat(
         sys.exit(1)
 
     try:
+        from entry.chat_management import prompt_workspace_trust
+        if config.workspace_trust_required:
+            prompt_workspace_trust(repo_path, config.durable_runtime)
         backend = _chat_backend(config)
     except ValueError as e:
         click.echo(f"Error: {e}", err=True)
@@ -1596,6 +1599,12 @@ def chat(
                         for event in renderer.recoveries:
                             renderer.line(event, "action.recovery")
                     session.show_runtime(cmd, arg or None)
+                elif cmd == "/skills" and arg:
+                    from entry.chat_management import dispatch
+                    if arg == "reload":
+                        session.show_ui_command("/skills")
+                    else:
+                        dispatch(ctx, skill_commands, arg, {"repo": str(repo_path), "project": True})
                 elif cmd in ("/status", "/diff", "/tokens", "/plan", "/skills", "/mcp", "/compact"):
                     session.show_ui_command(cmd)
                 elif cmd == "/approval":
@@ -1672,6 +1681,7 @@ def chat(
                         "    /tokens — session usage and latest model input\n"
                         "    /plan /skills /mcp /compact — inspect execution details\n"
                         "    /recovery /archive /cache — inspect recovery and durable records\n"
+                        "    /skills list|inspect|add|update|remove|reload — manage project Skills\n"
                         "    /help   — show this help\n"
                         "  Anything else is sent to the agent.",
                         "text.secondary",

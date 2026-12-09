@@ -409,16 +409,6 @@ def _resolve_workspace_path(
                 output="",
                 error=f"Path escapes workspace: {raw_path}",
             )
-        try:
-            relative = target.relative_to(workspace)
-        except ValueError:
-            relative = target
-        if _is_internal_skill_path(relative):
-            return ToolResult(
-                success=False,
-                output="",
-                error=_INTERNAL_SKILLS_HINT,
-            )
         return target
     except (OSError, ValueError) as exc:
         return ToolResult(

@@ -40,7 +40,7 @@ COMMANDS = {
     "/recovery": "Inspect recovery decisions",
     "/archive": "Inspect archived context",
     "/cache": "Inspect request cache records",
-    "/skills": "Show loaded skills",
+    "/skills": "List, inspect, update or reload project skills",
     "/mcp": "Show connected tools",
     "/compact": "Inspect context compaction",
 }

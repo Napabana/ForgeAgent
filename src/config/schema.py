@@ -85,7 +85,7 @@ class AgentCfg:
     planning_mode: str = "off"
     recovery_mode: str = "off"
     recovery_max_attempts: int = 4
-    skills_enabled: bool = False
+    skills_enabled: bool = True
     skills_global_dir: str | None = "~/.forge-agent/skills"
     skills_max_loaded: int = 3
     skills_max_chars: int = 12_000
@@ -545,7 +545,7 @@ def _parse(data: dict[str, Any]) -> AppConfig:
     if recovery_max_attempts < 1:
         raise ValueError("agent.recovery_max_attempts must be >= 1")
 
-    skills_enabled_raw = agent_raw.get("skills_enabled", False)
+    skills_enabled_raw = agent_raw.get("skills_enabled", True)
     if not isinstance(skills_enabled_raw, bool):
         raise ValueError("agent.skills_enabled must be boolean")
     skills_enabled = skills_enabled_raw
